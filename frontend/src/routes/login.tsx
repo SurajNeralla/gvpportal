@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { COLLEGE_DOMAIN, demoUsers, setSession, type Role } from "@/lib/mock";
+import { COLLEGE_DOMAIN, type Role } from "@/lib/mock";
+import { login } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -31,13 +32,26 @@ function LoginPage() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
 
-  function quickLogin(role: Role) {
-    setSession(demoUsers[role]);
-    toast.success(`Signed in as ${role}`);
-    navigate({ to: "/dashboard" });
+  async function quickLogin(role: Role) {
+    const credentials = {
+      dean: { email: "dean@gvpcdpgc.edu.in", password: "Dean1234!" },
+      tpo: { email: "tpo@gvpcdpgc.edu.in", password: "Tpo1234!" },
+      faculty: { email: "faculty@gvpcdpgc.edu.in", password: "Faculty123!" },
+      student: { email: "student1@gvpcdpgc.edu.in", password: "Student123!" },
+    };
+    try {
+      setBusy(true);
+      await login(credentials[role].email, credentials[role].password);
+      toast.success(`Signed in as ${role}`);
+      navigate({ to: "/dashboard" });
+    } catch (error) {
+      toast.error(String(error));
+    } finally {
+      setBusy(false);
+    }
   }
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!email.endsWith(COLLEGE_DOMAIN)) {
       toast.error(`Only ${COLLEGE_DOMAIN} emails are allowed.`);
@@ -45,14 +59,15 @@ function LoginPage() {
     }
     if (password.length < 6) { toast.error("Password must be at least 6 characters."); return; }
     setBusy(true);
-    // Mock: classify by demo emails, fall back to student.
-    const localPart = email.split("@")[0].toLowerCase();
-    const role: Role =
-      localPart.includes("dean") || localPart.includes("subrahmanyam") ? "dean" :
-      localPart.includes("tpo") || localPart.includes("lakshmi") ? "tpo" :
-      localPart.includes("faculty") || localPart.includes("anand") ? "faculty" :
-      "student";
-    setTimeout(() => { quickLogin(role); setBusy(false); }, 400);
+    try {
+      await login(email, password);
+      toast.success("Signed in successfully");
+      navigate({ to: "/dashboard" });
+    } catch (error) {
+      toast.error(String(error));
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (

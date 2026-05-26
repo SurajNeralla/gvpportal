@@ -1,27 +1,32 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { DashboardShell } from "@/components/DashboardShell";
+import { getSession } from "@/lib/mock";
+import { getUsers, getDepartments } from "@/lib/api";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Plus } from "lucide-react";
-import { departments, getSession } from "@/lib/mock";
 
 export const Route = createFileRoute("/users")({ component: UsersPage });
 
-const mockUsers = [
-  { id: "1", name: "Mrs. K. Lakshmi", email: "lakshmi@gvpcdpgc.edu.in", role: "TPO",     dept: "ug-bca",    active: true },
-  { id: "2", name: "Mr. P. Anand",    email: "anand@gvpcdpgc.edu.in",   role: "Faculty", dept: "ug-bca",    active: true },
-  { id: "3", name: "Mr. S. Ramesh",   email: "ramesh@gvpcdpgc.edu.in",  role: "TPO",     dept: "ug-bsc-cs", active: true },
-  { id: "4", name: "Ms. T. Priya",    email: "priya@gvpcdpgc.edu.in",   role: "Faculty", dept: "ug-bcom",   active: false },
-  { id: "5", name: "Dr. M. Krishna",  email: "krishna@gvpcdpgc.edu.in", role: "Faculty", dept: "ug-bba",    active: true },
-];
-
 function UsersPage() {
   const session = getSession();
-  const scopedDepts = session?.role === "dean" ? departments.filter(d => d.programId === session.programId).map(d => d.id) : departments.map(d => d.id);
-  const rows = mockUsers.filter(u => scopedDepts.includes(u.dept));
+  const [users, setUsers] = useState<any[]>([]);
+  const [departments, setDepartments] = useState<any[]>([]);
+
+  useEffect(() => {
+    const load = async () => {
+      const [userData, departmentData] = await Promise.all([getUsers(), getDepartments()]);
+      setUsers(userData ?? []);
+      setDepartments(departmentData ?? []);
+    };
+    load();
+  }, []);
+
+  const deptName = (id: number) => departments.find(d => d.id === id)?.name ?? String(id);
 
   return (
     <DashboardShell
@@ -41,27 +46,27 @@ function UsersPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.map(u => {
-              const initials = u.name.split(" ").map(p => p[0]).slice(0,2).join("");
+            {users.map(u => {
+              const initials = u.full_name?.split(" ").map((p: string) => p[0]).slice(0,2).join("") || u.email?.slice(0,2).toUpperCase();
               return (
                 <TableRow key={u.id}>
                   <TableCell>
                     <div className="flex items-center gap-3">
                       <Avatar className="h-8 w-8"><AvatarFallback className="bg-secondary text-primary text-[11px]">{initials}</AvatarFallback></Avatar>
                       <div>
-                        <div className="font-medium">{u.name}</div>
+                        <div className="font-medium">{u.full_name ?? u.email}</div>
                         <div className="text-[11px] text-muted-foreground">{u.email}</div>
                       </div>
                     </div>
                   </TableCell>
                   <TableCell><Badge variant="secondary">{u.role}</Badge></TableCell>
-                  <TableCell className="text-sm">{departments.find(d => d.id === u.dept)?.name}</TableCell>
+                  <TableCell className="text-sm">{u.department_id ? deptName(u.department_id) : "—"}</TableCell>
                   <TableCell>
-                    {u.active ? <Badge className="bg-success text-success-foreground">Active</Badge> : <Badge variant="outline">Disabled</Badge>}
+                    <Badge className="bg-success text-success-foreground">Active</Badge>
                   </TableCell>
                   <TableCell className="text-right">
                     <Button size="sm" variant="ghost">Permissions</Button>
-                    <Button size="sm" variant="ghost">{u.active ? "Disable" : "Enable"}</Button>
+                    <Button size="sm" variant="ghost">Disable</Button>
                   </TableCell>
                 </TableRow>
               );

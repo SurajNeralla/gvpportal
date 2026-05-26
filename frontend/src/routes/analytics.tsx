@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
 import { DashboardShell } from "@/components/DashboardShell";
-import { students, departments, getSession } from "@/lib/mock";
+import { getSession } from "@/lib/mock";
+import { getStudents, getDepartments, getPrograms } from "@/lib/api";
 import { Card } from "@/components/ui/card";
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
@@ -10,27 +12,47 @@ const COLORS = ["var(--primary)", "var(--accent)", "var(--success)", "var(--warn
 
 function AnalyticsPage() {
   const session = getSession();
-  const scoped = session?.role === "dean" ? students.filter(s => s.programId === session.programId) : students;
+  const [students, setStudents] = useState<any[]>([]);
+  const [departments, setDepartments] = useState<any[]>([]);
+  const [programs, setPrograms] = useState<any[]>([]);
 
-  const byStatus = ["placed","in_process","not_placed"].map(s => ({
-    name: s.replace("_", " "),
-    value: scoped.filter(x => x.placementStatus === s).length,
-  }));
+  useEffect(() => {
+    const load = async () => {
+      const [studentData, departmentData, programData] = await Promise.all([getStudents(), getDepartments(), getPrograms()]);
+      setStudents(studentData ?? []);
+      setDepartments(departmentData ?? []);
+      setPrograms(programData ?? []);
+    };
+    load();
+  }, []);
+
+  const scoped = useMemo(() => {
+    if (!session) return students;
+    if (session.role === "dean") return students.filter(s => s.program_id === session.programId);
+    return students;
+  }, [students, session]);
 
   const byDept = departments
-    .filter(d => session?.role === "dean" ? d.programId === session.programId : true)
+    .filter(d => session?.role === "dean" ? d.program_id === session.programId : true)
     .map(d => ({
       dept: d.name.replace(/.*-\s*/, ""),
-      placed: scoped.filter(s => s.departmentId === d.id && s.placementStatus === "placed").length,
-      total: scoped.filter(s => s.departmentId === d.id).length,
+      count: scoped.filter(s => s.department_id === d.id).length,
     }))
-    .filter(d => d.total > 0);
+    .filter(d => d.count > 0);
+
+  const byProgram = programs
+    .filter(p => session?.role === "dean" ? p.id === session.programId : true)
+    .map(p => ({
+      name: p.name,
+      value: scoped.filter(s => s.program_id === p.id).length,
+    }))
+    .filter(p => p.value > 0);
 
   return (
     <DashboardShell title="Analytics" subtitle="Placement performance across departments and time.">
       <div className="grid lg:grid-cols-3 gap-4">
         <Card className="p-5 lg:col-span-2">
-          <h3 className="font-semibold mb-3">Placement by department</h3>
+          <h3 className="font-semibold mb-3">Students by department</h3>
           <div className="h-72">
             <ResponsiveContainer>
               <BarChart data={byDept}>
@@ -39,19 +61,18 @@ function AnalyticsPage() {
                 <YAxis stroke="var(--muted-foreground)" fontSize={12} />
                 <Tooltip contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8 }} />
                 <Legend />
-                <Bar dataKey="placed" fill="var(--accent)" radius={[6,6,0,0]} />
-                <Bar dataKey="total" fill="var(--primary)" radius={[6,6,0,0]} fillOpacity={0.3} />
+                <Bar dataKey="count" fill="var(--accent)" radius={[6,6,0,0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </Card>
         <Card className="p-5">
-          <h3 className="font-semibold mb-3">Placement status</h3>
+          <h3 className="font-semibold mb-3">Students by program</h3>
           <div className="h-72">
             <ResponsiveContainer>
               <PieChart>
-                <Pie data={byStatus} dataKey="value" nameKey="name" innerRadius={55} outerRadius={90} paddingAngle={2}>
-                  {byStatus.map((_, i) => <Cell key={i} fill={COLORS[i]} />)}
+                <Pie data={byProgram} dataKey="value" nameKey="name" innerRadius={55} outerRadius={90} paddingAngle={2}>
+                  {byProgram.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
                 </Pie>
                 <Tooltip contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8 }} />
                 <Legend verticalAlign="bottom" height={32} />

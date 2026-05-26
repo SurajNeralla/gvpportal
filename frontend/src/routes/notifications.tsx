@@ -1,16 +1,31 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { DashboardShell } from "@/components/DashboardShell";
-import { notifications } from "@/lib/mock";
+import { getNotifications } from "@/lib/api";
 import { Card } from "@/components/ui/card";
 import { Bell, Briefcase, CheckCircle2, Calendar, AlertTriangle, Award } from "lucide-react";
 
 export const Route = createFileRoute("/notifications")({ component: NotificationsPage });
 
 const iconMap = {
-  drive: Briefcase, shortlist: CheckCircle2, interview: Calendar, deadline: AlertTriangle, result: Award,
+  drive: Briefcase,
+  shortlist: CheckCircle2,
+  interview: Calendar,
+  deadline: AlertTriangle,
+  result: Award,
 } as const;
 
 function NotificationsPage() {
+  const [notifications, setNotifications] = useState<any[]>([]);
+
+  useEffect(() => {
+    const load = async () => {
+      const data = await getNotifications();
+      setNotifications(data ?? []);
+    };
+    load();
+  }, []);
+
   return (
     <DashboardShell title="Notifications" subtitle="Drive updates, shortlists, interviews and reminders.">
       <Card className="divide-y divide-border">

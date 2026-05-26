@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { DashboardShell } from "@/components/DashboardShell";
-import { applications, drives, students, getSession } from "@/lib/mock";
+import { getSession } from "@/lib/mock";
+import { getApplications, getMyApplications } from "@/lib/api";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,9 +23,19 @@ function statusBadge(s: string) {
 function ApplicationsPage() {
   const session = getSession();
   const role = session?.role;
-  const rows = role === "student"
-    ? applications.filter(a => a.studentId === session?.id)
-    : applications;
+  const [rows, setRows] = useState<any[]>([]);
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        const data = role === "student" ? await getMyApplications() : await getApplications();
+        setRows(data ?? []);
+      } catch (error) {
+        console.error(error);
+      }
+    };
+    load();
+  }, [role]);
 
   return (
     <DashboardShell title="Applications" subtitle={role === "student" ? "Track your application status." : "All applications across drives."}>
@@ -39,30 +51,28 @@ function ApplicationsPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.map(a => {
-              const stu = students.find(s => s.id === a.studentId);
-              const drv = drives.find(d => d.id === a.driveId);
-              return (
-                <TableRow key={a.id}>
-                  {role !== "student" && (
-                    <TableCell>
-                      <div className="font-medium">{stu?.name}</div>
-                      <div className="text-[11px] text-muted-foreground font-mono">{stu?.rollNo}</div>
-                    </TableCell>
-                  )}
+            {rows.map(a => (
+              <TableRow key={a.id}>
+                {role !== "student" && (
                   <TableCell>
-                    <div className="font-medium">{drv?.company}</div>
-                    <div className="text-[11px] text-muted-foreground">{drv?.role}</div>
+                    <div className="font-medium">{a.student_name}</div>
+                    <div className="text-[11px] text-muted-foreground font-mono">{a.student_id}</div>
                   </TableCell>
-                  <TableCell className="text-sm">{a.appliedAt}</TableCell>
-                  <TableCell>{statusBadge(a.status)}</TableCell>
-                  <TableCell className="text-right">
-                    <Button size="sm" variant="ghost">View</Button>
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-            {rows.length === 0 && <TableRow><TableCell colSpan={5} className="text-center py-10 text-muted-foreground">No applications yet.</TableCell></TableRow>}
+                )}
+                <TableCell>
+                  <div className="font-medium">{a.drive_company}</div>
+                  <div className="text-[11px] text-muted-foreground">{a.drive_role}</div>
+                </TableCell>
+                <TableCell className="text-sm">{new Date(a.applied_at).toLocaleDateString()}</TableCell>
+                <TableCell>{statusBadge(a.status)}</TableCell>
+                <TableCell className="text-right">
+                  <Button size="sm" variant="ghost">View</Button>
+                </TableCell>
+              </TableRow>
+            ))}
+            {rows.length === 0 && (
+              <TableRow><TableCell colSpan={5} className="text-center py-10 text-muted-foreground">No applications yet.</TableCell></TableRow>
+            )}
           </TableBody>
         </Table>
       </Card>

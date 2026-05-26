@@ -8,8 +8,9 @@ export interface SessionUser {
   name: string;
   email: string;
   role: Role;
-  programId: string;
-  departmentId: string;
+  programId: string | null;
+  departmentId: string | null;
+  token?: string | null;
 }
 
 const SESSION_KEY = "gvpcdpgc_session";
@@ -30,6 +31,14 @@ export function setSession(user: SessionUser) {
 
 export function clearSession() {
   localStorage.removeItem(SESSION_KEY);
+}
+
+export function normalizeRole(role: string): Role {
+  const normalized = role.toLowerCase();
+  if (normalized === "tpo") return "tpo";
+  if (normalized === "faculty") return "faculty";
+  if (normalized === "dean") return "dean";
+  return "student";
 }
 
 export const COLLEGE_DOMAIN = "@gvpcdpgc.edu.in";
