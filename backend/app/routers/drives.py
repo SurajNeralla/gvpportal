@@ -13,12 +13,28 @@ router = APIRouter(prefix="/drives", tags=["drives"])
 
 @router.post("/", dependencies=[Depends(require_roles("TPO"))])
 def create_drive(payload: DriveCreate, db: Session = Depends(get_session), current_user = Depends(get_current_user)):
-    drive = RecruitmentDrive(company_name=payload.company_name, job_role=payload.job_role, salary_package=payload.salary_package, min_cgpa=payload.min_cgpa, program_ids=",".join(map(str, payload.program_ids)) if payload.program_ids else None, last_date=datetime.fromisoformat(payload.last_date) if payload.last_date else None)
+    if current_user.role != "TPO":
+        raise HTTPException(status_code=403, detail="Only TPOs can create drives")
+    if not current_user.department_id:
+        raise HTTPException(status_code=400, detail="TPO must be assigned to a department")
+
+    # A TPO can only publish drives for their own department.
+    eligible_department_ids = [current_user.department_id]
+    program_ids = [current_user.program_id] if current_user.program_id is not None else None
+
+    drive = RecruitmentDrive(
+        company_name=payload.company_name,
+        job_role=payload.job_role,
+        salary_package=payload.salary_package,
+        min_cgpa=payload.min_cgpa,
+        program_ids=",".join(map(str, program_ids)) if program_ids else None,
+        last_date=datetime.fromisoformat(payload.last_date) if payload.last_date else None,
+    )
     db.add(drive)
     db.commit()
     db.refresh(drive)
-    # attach eligible departments
-    for dept_id in payload.eligible_department_ids:
+
+    for dept_id in eligible_department_ids:
         link = DriveDepartmentLink(drive_id=drive.id, department_id=dept_id)
         db.add(link)
     db.commit()
