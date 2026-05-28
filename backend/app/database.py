@@ -125,6 +125,18 @@ def init_db():
                 )
                 session.add(student)
                 session.commit()
+            elif account["role"] == "Dean":
+                dean = models.Dean(user_id=user.id)
+                session.add(dean)
+                session.commit()
+            elif account["role"] == "TPO":
+                tpo = models.TPO(user_id=user.id)
+                session.add(tpo)
+                session.commit()
+            elif account["role"] == "Faculty":
+                faculty = models.Faculty(user_id=user.id)
+                session.add(faculty)
+                session.commit()
 
         if not session.execute(select(models.RecruitmentDrive).where(models.RecruitmentDrive.company_name == DRIVE_SAMPLE["company_name"])) .scalars().first():
             drive = models.RecruitmentDrive(

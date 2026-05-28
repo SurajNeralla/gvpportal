@@ -25,7 +25,8 @@ function StudentsPage() {
   useEffect(() => {
     const load = async () => {
       try {
-        const deptArg = session?.departmentId ? Number(session.departmentId) : undefined;
+        const currentSession = getSession();
+        const deptArg = currentSession?.departmentId ? Number(currentSession.departmentId) : undefined;
         const [studentData, departmentData, programData] = await Promise.all([getStudents(deptArg), getDepartments(), getPrograms()]);
         setStudents(studentData ?? []);
         setDepartments(departmentData ?? []);
@@ -35,24 +36,28 @@ function StudentsPage() {
       }
     };
     load();
-  }, []);
+  }, [session?.id]);
 
   const scoped = useMemo(() => {
     if (!session) return students;
-    if (session.role === "tpo" || session.role === "faculty") return students.filter(s => s.department_id === session.departmentId);
-    if (session.role === "dean") return students.filter(s => s.program_id === session.programId);
+    const deptNum = session.departmentId ? Number(session.departmentId) : undefined;
+    const progNum = session.programId ? Number(session.programId) : undefined;
+    if (session.role === "tpo" || session.role === "faculty") return students.filter(s => s.department_id === deptNum);
+    if (session.role === "dean") return students.filter(s => s.program_id === progNum);
     return students;
-  }, [students, session]);
+  }, [students, session?.id, session?.role, session?.departmentId, session?.programId]);
 
   const allowedDepts = useMemo(() => {
     if (!session) return departments;
-    if (session.role === "tpo" || session.role === "faculty") return departments.filter(d => d.id === session.departmentId);
-    if (session.role === "dean") return departments.filter(d => d.program_id === session.programId);
+    const deptNum = session.departmentId ? Number(session.departmentId) : undefined;
+    const progNum = session.programId ? Number(session.programId) : undefined;
+    if (session.role === "tpo" || session.role === "faculty") return departments.filter(d => d.id === deptNum);
+    if (session.role === "dean") return departments.filter(d => d.program_id === progNum);
     return departments;
-  }, [departments, session]);
+  }, [departments, session?.id, session?.role, session?.departmentId, session?.programId]);
 
   const filtered = scoped.filter(s =>
-    (departmentFilter === "all" || s.department_id === departmentFilter) &&
+    (departmentFilter === "all" || Number(departmentFilter) === s.department_id) &&
     (query === "" || `${s.full_name ?? s.email}`.toLowerCase().includes(query.toLowerCase()) || (s.roll_number ?? "").toLowerCase().includes(query.toLowerCase()))
   );
 

@@ -143,6 +143,10 @@ function LoginPage() {
             <div className="h-px flex-1 bg-border" /> Quick demo access <div className="h-px flex-1 bg-border" />
           </div>
 
+          <div className="mb-4 text-sm text-center text-muted-foreground">
+            Need a Dean account? <button type="button" className="font-medium text-accent hover:underline" onClick={() => navigate({ to: "/register" })}>Register here</button>
+          </div>
+
           <div className="grid grid-cols-2 gap-2.5">
             {roleCards.map(rc => {
               const Icon = rc.icon;

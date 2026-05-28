@@ -25,6 +25,7 @@ app.include_router(students.router)
 app.include_router(drives.router)
 app.include_router(applications.router)
 app.include_router(admin.router)
+app.include_router(notifications.router)
 
 
 @app.get("/health")

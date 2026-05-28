@@ -65,7 +65,7 @@ function DashboardPage() {
     };
 
     fetchAll();
-  }, [role, session]);
+  }, [role, session?.id]);
 
   if (!session) return null;
 

@@ -3,7 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from typing import List
 from ..database import get_session
-from ..models import User, Student
+from ..models import User, Student, Department, Program, TPO, Faculty
 from ..dependencies import require_roles, get_current_user
 from ..schemas import UserCreate, UserRead
 from ..auth import hash_password
@@ -14,15 +14,48 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 @router.post("/create-user", dependencies=[Depends(require_roles("Dean"))])
 def create_user(payload: UserCreate, db: Session = Depends(get_session), current_user = Depends(get_current_user)):
     # ensure dean can only create users in their program
-    if current_user.program_id != payload.program_id:
+    if payload.program_id != current_user.program_id:
         raise HTTPException(status_code=403, detail="Cannot create users outside your program")
+
+    if payload.role == "Dean":
+        raise HTTPException(status_code=403, detail="Cannot create additional dean accounts")
+
+    if payload.role == "TPO":
+        if payload.department_id is None:
+            raise HTTPException(status_code=400, detail="TPO accounts require a department_id")
+        department = db.get(Department, payload.department_id)
+        if not department or department.program_id != current_user.program_id:
+            raise HTTPException(status_code=403, detail="TPO must belong to a department in your program")
+        existing = db.execute(select(User).where(User.role == "TPO", User.department_id == payload.department_id)).scalars().first()
+        if existing:
+            raise HTTPException(status_code=400, detail="A TPO already exists for this department")
+        payload.program_id = current_user.program_id
+
+    if payload.role == "Faculty":
+        if payload.department_id is not None:
+            department = db.get(Department, payload.department_id)
+            if not department or department.program_id != current_user.program_id:
+                raise HTTPException(status_code=403, detail="Faculty must belong to a department in your program")
+        payload.program_id = current_user.program_id
+
     stmt = select(User).where(User.email == payload.email)
     if db.execute(stmt).scalars().first():
         raise HTTPException(status_code=400, detail="Email exists")
+
     user = User(email=payload.email, hashed_password=hash_password(payload.password), full_name=payload.full_name, role=payload.role, department_id=payload.department_id, program_id=payload.program_id)
     db.add(user)
     db.commit()
     db.refresh(user)
+
+    if user.role == "TPO":
+        tpo = TPO(user_id=user.id)
+        db.add(tpo)
+        db.commit()
+    elif user.role == "Faculty":
+        faculty = Faculty(user_id=user.id)
+        db.add(faculty)
+        db.commit()
+
     return {"id": user.id}
 
 

@@ -59,6 +59,35 @@ export async function getCurrentUser(token?: string) {
   return handleResponse(response);
 }
 
+export async function register(payload: {
+  email: string;
+  password: string;
+  full_name: string;
+  role: string;
+  program_id: number;
+}) {
+  return apiFetch("/auth/register", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function createUser(payload: {
+  email: string;
+  password: string;
+  full_name: string;
+  role: string;
+  department_id: number;
+  program_id: number;
+}) {
+  return apiFetch("/admin/create-user", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
 export async function getPrograms() {
   return apiFetch("/students/programs");
 }
