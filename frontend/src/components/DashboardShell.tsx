@@ -21,7 +21,6 @@ const navByRole: Record<Role, NavItem[]> = {
     { to: "/users", label: "Users", icon: Users },
     { to: "/drives", label: "Recruitment Drives", icon: Briefcase },
     { to: "/reports", label: "Reports", icon: FileText },
-    { to: "/notifications", label: "Notifications", icon: Bell },
   ],
   tpo: [
     { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -30,14 +29,12 @@ const navByRole: Record<Role, NavItem[]> = {
     { to: "/drives", label: "Recruitment Drives", icon: Briefcase },
     { to: "/applications", label: "Applications", icon: FileSpreadsheet },
     { to: "/analytics", label: "Analytics", icon: BarChart3 },
-    { to: "/notifications", label: "Notifications", icon: Bell },
   ],
   faculty: [
     { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
     { to: "/students", label: "Students", icon: GraduationCap },
     { to: "/drives", label: "Placement Drives", icon: Briefcase },
     { to: "/reports", label: "Reports", icon: FileText },
-    { to: "/notifications", label: "Notifications", icon: Bell },
   ],
   student: [
     { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -103,7 +100,7 @@ export function DashboardShell({ children, title, subtitle, actions }: { childre
           <div className="rounded-md bg-sidebar-accent/40 p-3 text-xs text-sidebar-foreground/80">
             <div className="font-medium text-sidebar-foreground">Signed in as</div>
             <div className="mt-0.5 capitalize">{user.role}</div>
-            <div className="text-sidebar-foreground/60 truncate">{deptName(user.departmentId)}</div>
+            <div className="text-sidebar-foreground/60 truncate">{deptName(user.departmentId ?? "")}</div>
           </div>
         </div>
       </aside>
@@ -119,19 +116,21 @@ export function DashboardShell({ children, title, subtitle, actions }: { childre
             </div>
           </div>
           <div className="ml-auto flex items-center gap-2">
-            <Link to="/notifications">
-              <Button variant="ghost" size="icon" className="relative">
-                <Bell className="h-5 w-5" />
-                <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-destructive" />
-              </Button>
-            </Link>
+            {user?.role === 'student' && (
+              <Link to="/notifications">
+                <Button variant="ghost" size="icon" className="relative">
+                  <Bell className="h-5 w-5" />
+                  <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-destructive" />
+                </Button>
+              </Link>
+            )}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted">
                   <Avatar className="h-8 w-8"><AvatarFallback className="bg-primary text-primary-foreground text-xs">{initials}</AvatarFallback></Avatar>
                   <div className="hidden sm:block text-left">
                     <div className="text-sm font-medium leading-tight">{user.name}</div>
-                    <div className="text-[11px] text-muted-foreground capitalize">{user.role} · {progName(user.programId)}</div>
+                    <div className="text-[11px] text-muted-foreground capitalize">{user.role} · {progName(user.programId ?? "")}</div>
                   </div>
                   <ChevronDown className="h-4 w-4 text-muted-foreground" />
                 </button>
