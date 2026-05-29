@@ -26,6 +26,8 @@ function UsersPage() {
   const [inviteRole, setInviteRole] = useState("TPO");
   const [inviteName, setInviteName] = useState("");
   const [inviteEmail, setInviteEmail] = useState("");
+  const [invitePassword, setInvitePassword] = useState("");
+  const [invitePasswordConfirm, setInvitePasswordConfirm] = useState("");
   const [inviteDeptId, setInviteDeptId] = useState<string>("");
 
   const programId = session?.programId ?? null;
@@ -55,6 +57,8 @@ function UsersPage() {
     setInviteRole("TPO");
     setInviteName("");
     setInviteEmail("");
+    setInvitePassword("");
+    setInvitePasswordConfirm("");
     setInviteDeptId("");
   };
 
@@ -67,6 +71,18 @@ function UsersPage() {
       toast.error(`Email must end with ${COLLEGE_DOMAIN}`);
       return;
     }
+    if (!invitePassword) {
+      toast.error("Please enter a password.");
+      return;
+    }
+    if (invitePassword.length < 6) {
+      toast.error("Password must be at least 6 characters.");
+      return;
+    }
+    if (invitePassword !== invitePasswordConfirm) {
+      toast.error("Passwords do not match.");
+      return;
+    }
     if (!inviteDeptId) {
       toast.error("Please select a department.");
       return;
@@ -76,7 +92,7 @@ function UsersPage() {
     try {
       await createUser({
         email: inviteEmail,
-        password: "ChangeMe123!",
+        password: invitePassword,
         full_name: inviteName,
         role: inviteRole,
         department_id: Number(inviteDeptId),
@@ -118,6 +134,14 @@ function UsersPage() {
               <div className="space-y-1.5">
                 <Label htmlFor="invite_email">Email</Label>
                 <Input id="invite_email" type="email" value={inviteEmail} onChange={e => setInviteEmail(e.target.value)} placeholder={`name${COLLEGE_DOMAIN}`} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="invite_password">Password</Label>
+                <Input id="invite_password" type="password" value={invitePassword} onChange={e => setInvitePassword(e.target.value)} placeholder="Set a password for the user" />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="invite_password_confirm">Confirm Password</Label>
+                <Input id="invite_password_confirm" type="password" value={invitePasswordConfirm} onChange={e => setInvitePasswordConfirm(e.target.value)} placeholder="Confirm password" />
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
