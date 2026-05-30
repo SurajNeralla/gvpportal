@@ -25,8 +25,9 @@ function DepartmentsPage() {
     load();
   }, []);
 
-  const scoped = session?.role === "dean" ? departments.filter(d => d.program_id === session.programId) : departments;
-  const programLabel = (id: number) => programs.find(p => p.id === id)?.name ?? String(id);
+  const sessionProgramId = session?.programId != null ? Number(session.programId) : null;
+  const scoped = session?.role === "dean" && sessionProgramId != null ? departments.filter(d => Number(d.program_id) === sessionProgramId) : departments;
+  const programLabel = (id: number | string | null | undefined) => programs.find(p => p.id === Number(id))?.name ?? String(id ?? "-");
 
   return (
     <DashboardShell title="Departments" subtitle="Manage departments and assigned TPOs across your program.">
@@ -48,9 +49,8 @@ function DepartmentsPage() {
                 <div><div className="text-muted-foreground text-xs">Students</div><div className="font-semibold text-lg">{total}</div></div>
                 <div><div className="text-muted-foreground text-xs">Avg CGPA</div><div className="font-semibold text-lg">{avgCgpa}</div></div>
               </div>
-              <div className="mt-4 flex gap-2">
-                <Button variant="outline" size="sm">Assign TPO</Button>
-                <Button variant="ghost" size="sm">View</Button>
+              <div className="mt-4">
+                <Button variant="outline" size="sm" onClick={() => { window.location.href = `/analytics?departmentId=${d.id}`; }}>View</Button>
               </div>
             </Card>
           );

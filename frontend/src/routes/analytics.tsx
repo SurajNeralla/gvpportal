@@ -15,10 +15,16 @@ function AnalyticsPage() {
   const [students, setStudents] = useState<any[]>([]);
   const [departments, setDepartments] = useState<any[]>([]);
   const [programs, setPrograms] = useState<any[]>([]);
+  const [departmentId, setDepartmentId] = useState<number | null>(null);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const dept = params.get("departmentId");
+    const deptNum = dept ? Number(dept) : undefined;
+    setDepartmentId(deptNum ?? null);
+
     const load = async () => {
-      const [studentData, departmentData, programData] = await Promise.all([getStudents(), getDepartments(), getPrograms()]);
+      const [studentData, departmentData, programData] = await Promise.all([getStudents(deptNum), getDepartments(), getPrograms()]);
       setStudents(studentData ?? []);
       setDepartments(departmentData ?? []);
       setPrograms(programData ?? []);
@@ -48,8 +54,43 @@ function AnalyticsPage() {
     }))
     .filter(p => p.value > 0);
 
+  // Department-specific summary when a departmentId query param is present
+  const departmentSummary = (() => {
+    if (!departmentId) return null;
+    const dept = departments.find(d => d.id === departmentId);
+    const total = students.length;
+    const avgCgpa = total ? (students.reduce((sum, s) => sum + (s.cgpa ?? 0), 0) / total).toFixed(2) : "0.00";
+    const avgBacklogs = total ? (students.reduce((sum, s) => sum + (s.backlogs ?? 0), 0) / total).toFixed(2) : "0.00";
+    const placed = students.filter(s => (s.package != null) || s.placement_status === "placed" || s.placementStatus === "placed").length;
+    const placementPercent = total ? Math.round((placed / total) * 100) : 0;
+    return { dept, total, avgCgpa, avgBacklogs, placed, placementPercent };
+  })();
+
   return (
     <DashboardShell title="Analytics" subtitle="Placement performance across departments and time.">
+      {departmentSummary ? (
+        <div className="mb-6">
+          <Card className="p-5">
+            <div className="flex items-start justify-between">
+              <div>
+                <div className="font-semibold text-lg">{departmentSummary.dept?.name ?? `Department ${departmentId}`}</div>
+                <div className="text-xs text-muted-foreground">Department analytics</div>
+              </div>
+              <div className="text-right">
+                <div className="text-sm text-muted-foreground">Students</div>
+                <div className="font-semibold text-2xl">{departmentSummary.total}</div>
+              </div>
+            </div>
+            <div className="mt-4 grid grid-cols-4 gap-4 text-sm">
+              <div><div className="text-muted-foreground text-xs">Avg CGPA</div><div className="font-semibold">{departmentSummary.avgCgpa}</div></div>
+              <div><div className="text-muted-foreground text-xs">Placed</div><div className="font-semibold">{departmentSummary.placed}</div></div>
+              <div><div className="text-muted-foreground text-xs">Placement %</div><div className="font-semibold">{departmentSummary.placementPercent}%</div></div>
+              <div><div className="text-muted-foreground text-xs">Avg Backlogs</div><div className="font-semibold">{departmentSummary.avgBacklogs}</div></div>
+            </div>
+          </Card>
+        </div>
+      ) : null}
+
       <div className="grid lg:grid-cols-3 gap-4">
         <Card className="p-5 lg:col-span-2">
           <h3 className="font-semibold mb-3">Students by department</h3>
