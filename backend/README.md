@@ -7,8 +7,8 @@ Setup
 1. Create a Python virtualenv and install dependencies:
 
 ```bash
-py -3.12 -m venv .venv #python -m venv .venv 
-source .venv/bin/activate  # or .venv\Scripts\activate on Windows
+py -3.12 -m venv .venv 
+.venv\Scripts\activate on Windows
 pip install -r requirements.txt
 ```
 
