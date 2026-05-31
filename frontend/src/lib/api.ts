@@ -178,6 +178,12 @@ export async function uploadResume(studentId: number, file: File) {
   return handleResponse(response);
 }
 
+export async function deleteResume(studentId: number) {
+  return apiFetch(`/students/${studentId}/resume`, {
+    method: "DELETE",
+  });
+}
+
 export async function uploadStudentPhoto(studentId: number, file: File) {
   const form = new FormData();
   form.append("file", file);

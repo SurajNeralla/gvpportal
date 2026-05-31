@@ -8,7 +8,12 @@ backend/.env
 backend/venv/
 backend/.venv/
 backend/__pycache__/
-backend/uploads/
+
+backend/uploads/photos/*
+!backend/uploads/photos/.gitkeep
+backend/uploads/resumes/*
+!backend/uploads/resumes/.gitkeep
+
 __pycache__/
 *.pyc
 

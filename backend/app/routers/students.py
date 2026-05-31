@@ -15,7 +15,39 @@ import csv
 router = APIRouter(prefix="/students", tags=["students"])
 
 UPLOAD_DIR = os.getenv("UPLOAD_DIR", "uploads")
+PHOTO_DIR = os.path.join(UPLOAD_DIR, "photos")
+RESUME_DIR = os.path.join(UPLOAD_DIR, "resumes")
 ensure_upload_dir(UPLOAD_DIR)
+ensure_upload_dir(PHOTO_DIR)
+ensure_upload_dir(RESUME_DIR)
+
+
+def build_upload_url(path: Optional[str]):
+    if not path:
+        return None
+    try:
+        relative = os.path.relpath(path, UPLOAD_DIR)
+    except ValueError:
+        return None
+    return f"/uploads/{relative.replace(os.path.sep, "/")}" if relative and not relative.startswith("..") else None
+
+
+def build_student_response(student: Student):
+    return {
+        "id": student.id,
+        "user_id": student.user_id,
+        "roll_number": student.roll_number,
+        "cgpa": student.cgpa,
+        "phone": student.phone,
+        "photo_path": student.photo_path,
+        "photo_url": build_upload_url(student.photo_path),
+        "resume_path": student.resume_path,
+        "resume_url": build_upload_url(student.resume_path),
+        "department_id": student.department_id,
+        "program_id": student.program_id,
+        "email": student.user.email if student.user else None,
+        "full_name": student.user.full_name if student.user else None,
+    }
 
 
 @router.post("/", dependencies=[Depends(require_roles("TPO", "Dean"))])
@@ -41,23 +73,7 @@ def list_students(department_id: int = None, db: Session = Depends(get_session))
     if department_id:
         stmt = stmt.where(Student.department_id == department_id)
     students = db.execute(stmt).scalars().all()
-    return [
-        {
-            "id": student.id,
-            "user_id": student.user_id,
-            "roll_number": student.roll_number,
-            "cgpa": student.cgpa,
-            "phone": student.phone,
-            "photo_path": student.photo_path,
-            "photo_url": f"/uploads/{os.path.basename(student.photo_path)}" if student.photo_path else None,
-            "resume_path": student.resume_path,
-            "department_id": student.department_id,
-            "program_id": student.program_id,
-            "email": student.user.email if student.user else None,
-            "full_name": student.user.full_name if student.user else None,
-        }
-        for student in students
-    ]
+    return [build_student_response(student) for student in students]
 
 
 @router.get("/me", response_model=StudentRead)
@@ -66,20 +82,7 @@ def get_my_student(current_user: User = Depends(get_current_user), db: Session =
     student = db.execute(stmt).scalars().first()
     if not student:
         raise HTTPException(status_code=404, detail="Student profile missing")
-    return {
-        "id": student.id,
-        "user_id": student.user_id,
-        "roll_number": student.roll_number,
-        "cgpa": student.cgpa,
-        "phone": student.phone,
-        "photo_path": student.photo_path,
-        "photo_url": f"/uploads/{os.path.basename(student.photo_path)}" if student.photo_path else None,
-        "resume_path": student.resume_path,
-        "department_id": student.department_id,
-        "program_id": student.program_id,
-        "email": student.user.email if student.user else None,
-        "full_name": student.user.full_name if student.user else None,
-    }
+    return build_student_response(student)
 
 
 @router.patch("/me", response_model=StudentRead)
@@ -100,20 +103,7 @@ def update_my_student(payload: StudentUpdate, current_user: User = Depends(get_c
         db.add(student.user)
     db.commit()
     db.refresh(student)
-    return {
-        "id": student.id,
-        "user_id": student.user_id,
-        "roll_number": student.roll_number,
-        "cgpa": student.cgpa,
-        "phone": student.phone,
-        "photo_path": student.photo_path,
-        "photo_url": f"/uploads/{os.path.basename(student.photo_path)}" if student.photo_path else None,
-        "resume_path": student.resume_path,
-        "department_id": student.department_id,
-        "program_id": student.program_id,
-        "email": student.user.email if student.user else None,
-        "full_name": student.user.full_name if student.user else None,
-    }
+    return build_student_response(student)
 
 
 @router.post("/bulk", dependencies=[Depends(require_roles("TPO"))])
@@ -247,13 +237,32 @@ def upload_resume(student_id: int, file: UploadFile = File(...), current_user: U
     contents = file.file.read()
     if len(contents) > MAX:
         raise HTTPException(status_code=400, detail="Resume too large")
-    path = os.path.join(UPLOAD_DIR, f"resume_student_{student_id}.pdf")
+    path = os.path.join(RESUME_DIR, f"resume_student_{student_id}.pdf")
     with open(path, "wb") as f:
         f.write(contents)
     student.resume_path = path
     db.add(student)
     db.commit()
-    return {"resume_path": path}
+    return {"resume_path": path, "resume_url": build_upload_url(path)}
+
+
+@router.delete("/{student_id}/resume")
+def delete_resume(student_id: int, current_user: User = Depends(get_current_user), db: Session = Depends(get_session)):
+    stmt = select(Student).where(Student.id == student_id)
+    student = db.execute(stmt).scalars().first()
+    if not student:
+        raise HTTPException(status_code=404, detail="Student not found")
+    if current_user.role == "Student" and current_user.id != student.user_id:
+        raise HTTPException(status_code=403, detail="Not allowed")
+    if student.resume_path:
+        try:
+            os.remove(student.resume_path)
+        except FileNotFoundError:
+            pass
+        student.resume_path = None
+        db.add(student)
+        db.commit()
+    return {"detail": "Resume deleted"}
 
 
 @router.post("/{student_id}/photo")
@@ -275,13 +284,13 @@ def upload_photo(student_id: int, file: UploadFile = File(...), current_user: Us
         "image/png": ".png",
         "image/webp": ".webp",
     }[file.content_type]
-    path = os.path.join(UPLOAD_DIR, f"student_photo_{student_id}{ext}")
+    path = os.path.join(PHOTO_DIR, f"student_photo_{student_id}{ext}")
     with open(path, "wb") as f:
         f.write(contents)
     student.photo_path = path
     db.add(student)
     db.commit()
-    return {"photo_path": path, "photo_url": f"/uploads/student_photo_{student_id}{ext}"}
+    return {"photo_path": path, "photo_url": build_upload_url(path)}
 
 
 @router.get("/programs", response_model=List[ProgramRead])

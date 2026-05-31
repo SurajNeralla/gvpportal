@@ -76,6 +76,7 @@ class StudentRead(BaseSchema):
     photo_path: Optional[str]
     photo_url: Optional[str]
     resume_path: Optional[str]
+    resume_url: Optional[str]
     department_id: Optional[int]
     program_id: Optional[int]
     email: Optional[EmailStr]
