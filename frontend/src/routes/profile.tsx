@@ -40,6 +40,13 @@ function ProfilePage() {
     <DashboardShell title="My Profile" subtitle="Keep your academic and contact information up to date.">
       <div className="grid lg:grid-cols-3 gap-6">
         <Card className="p-6 lg:col-span-1 flex flex-col items-center text-center">
+          <div className="mb-4">
+            <img 
+              src="/images/gvp-logo.png" 
+              alt="GVPCDPGC Official Seal" 
+              className="h-32 w-32 object-contain"
+            />
+          </div>
           <Avatar className="h-24 w-24"><AvatarFallback className="bg-primary text-primary-foreground text-xl">{initials}</AvatarFallback></Avatar>
           <div className="mt-3 font-semibold text-lg">{profile.full_name ?? profile.email}</div>
           <div className="text-sm text-muted-foreground">{profile.email}</div>
@@ -86,7 +93,7 @@ function ProfilePage() {
               </div>
               <div>
                 <Label>Projects</Label>
-                <Textarea rows={4} defaultValue="• Placement portal — full-stack platform with RBAC and analytics.\n• Inventory tracker — Node.js + Postgres." className="mt-1.5" />
+                <Textarea rows={4} defaultValue="ï¿½ Placement portal ï¿½ full-stack platform with RBAC and analytics.\nï¿½ Inventory tracker ï¿½ Node.js + Postgres." className="mt-1.5" />
               </div>
             </div>
           </section>
