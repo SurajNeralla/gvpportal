@@ -8,6 +8,7 @@ import { clearSession, getSession, type Role, type SessionUser, deptName, progNa
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { useSearch } from "@/lib/searchContext";
 import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
@@ -112,7 +113,7 @@ export function DashboardShell({ children, title, subtitle, actions }: { childre
           <div className="flex-1 max-w-md hidden sm:block">
             <div className="relative">
               <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-              <Input className="pl-9 h-9 bg-muted/40" placeholder="Search students, drives, companies…" />
+              <HeaderSearch />
             </div>
           </div>
           <div className="ml-auto flex items-center gap-2">
@@ -164,5 +165,17 @@ export function DashboardShell({ children, title, subtitle, actions }: { childre
         </main>
       </div>
     </div>
+  );
+}
+
+function HeaderSearch() {
+  const { query, setQuery } = useSearch();
+  return (
+    <Input
+      className="pl-9 h-9 bg-muted/40"
+      placeholder="Search students, drives, companies…"
+      value={query}
+      onChange={(e) => setQuery(e.target.value)}
+    />
   );
 }

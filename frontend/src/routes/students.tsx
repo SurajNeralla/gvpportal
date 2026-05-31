@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { DashboardShell } from "@/components/DashboardShell";
 import { getSession } from "@/lib/mock";
 import { getStudents, getDepartments, getPrograms } from "@/lib/api";
+import { useSearch } from "@/lib/searchContext";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -16,7 +17,7 @@ export const Route = createFileRoute("/students")({ component: StudentsPage });
 
 function StudentsPage() {
   const session = getSession();
-  const [query, setQuery] = useState("");
+  const { query, setQuery } = useSearch();
   const [departmentFilter, setDepartmentFilter] = useState<string>("all");
   const [students, setStudents] = useState<any[]>([]);
   const [departments, setDepartments] = useState<any[]>([]);
