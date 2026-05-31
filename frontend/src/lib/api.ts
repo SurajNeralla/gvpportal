@@ -49,6 +49,15 @@ export async function login(email: string, password: string) {
     departmentId: profile.department_id != null ? String(profile.department_id) : null,
     token: data.access_token,
   };
+  if (normalizedRole === "student") {
+    const studentResponse = await fetch(`${API_BASE}/students/me`, {
+      headers: { Authorization: `Bearer ${data.access_token}` },
+    });
+    const studentData = await handleResponse(studentResponse).catch(() => null);
+    if (studentData?.photo_url) {
+      session.photoUrl = `${API_BASE}${studentData.photo_url}`;
+    }
+  }
   setSession(session);
   return session;
 }
@@ -126,6 +135,14 @@ export async function getStudentProfile() {
   return apiFetch("/students/me");
 }
 
+export async function updateStudentProfile(payload: { full_name?: string | null; phone?: string | null; cgpa?: number | null }) {
+  return apiFetch("/students/me", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
 export async function getMyApplications() {
   return apiFetch("/applications/mine");
 }
@@ -161,6 +178,17 @@ export async function uploadResume(studentId: number, file: File) {
   return handleResponse(response);
 }
 
+export async function uploadStudentPhoto(studentId: number, file: File) {
+  const form = new FormData();
+  form.append("file", file);
+  const response = await fetch(`${API_BASE}/students/${studentId}/photo`, {
+    method: "POST",
+    body: form,
+    headers: authHeaders(),
+  });
+  return handleResponse(response);
+}
+
 export async function refreshSession() {
   const session = getSession();
   if (!session?.token) return null;
@@ -175,6 +203,16 @@ export async function refreshSession() {
     departmentId: profile.department_id != null ? String(profile.department_id) : null,
     token: session.token,
   };
+  if (normalizedRole === "student") {
+    try {
+      const studentProfile = await getStudentProfile();
+      if (studentProfile.photo_url) {
+        refreshed.photoUrl = `${API_BASE}${studentProfile.photo_url}`;
+      }
+    } catch {
+      // ignore if student profile fails
+    }
+  }
   setSession(refreshed);
   return refreshed;
 }

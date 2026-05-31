@@ -47,6 +47,12 @@ class StudentCreate(BaseSchema):
     cgpa: Optional[float]
 
 
+class StudentUpdate(BaseSchema):
+    full_name: Optional[str]
+    phone: Optional[str]
+    cgpa: Optional[float]
+
+
 class DriveCreate(BaseSchema):
     company_name: str
     job_role: str
@@ -67,6 +73,8 @@ class StudentRead(BaseSchema):
     roll_number: Optional[str]
     cgpa: Optional[float]
     phone: Optional[str]
+    photo_path: Optional[str]
+    photo_url: Optional[str]
     resume_path: Optional[str]
     department_id: Optional[int]
     program_id: Optional[int]

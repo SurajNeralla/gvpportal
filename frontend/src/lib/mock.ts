@@ -10,6 +10,7 @@ export interface SessionUser {
   role: Role;
   programId: string | null;
   departmentId: string | null;
+  photoUrl?: string | null;
   token?: string | null;
 }
 
@@ -25,12 +26,18 @@ export function getSession(): SessionUser | null {
   }
 }
 
+function dispatchSessionEvent() {
+  window.dispatchEvent(new Event("gvp_session_changed"));
+}
+
 export function setSession(user: SessionUser) {
   localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+  dispatchSessionEvent();
 }
 
 export function clearSession() {
   localStorage.removeItem(SESSION_KEY);
+  dispatchSessionEvent();
 }
 
 export function normalizeRole(role: string): Role {

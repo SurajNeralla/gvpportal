@@ -1,14 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { DashboardShell } from "@/components/DashboardShell";
-import { getSession } from "@/lib/mock";
-import { getStudentProfile } from "@/lib/api";
+import { getSession, setSession } from "@/lib/mock";
+import { getStudentProfile, uploadStudentPhoto, updateStudentProfile } from "@/lib/api";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
@@ -17,20 +17,128 @@ export const Route = createFileRoute("/profile")({ component: ProfilePage });
 
 function ProfilePage() {
   const session = getSession();
+  const apiBase = import.meta.env.VITE_API_URL ?? "";
   const [profile, setProfile] = useState<any>(null);
-  const [completion, setCompletion] = useState(78);
+  const [formState, setFormState] = useState({ full_name: "", phone: "", cgpa: "" });
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [previewPhoto, setPreviewPhoto] = useState<string | null>(null);
+  const [selectedPhoto, setSelectedPhoto] = useState<File | null>(null);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const resolveRemoteUrl = (path: string | null) => {
+    if (!path) return null;
+    return path.startsWith("http") ? path : `${apiBase}${path}`;
+  };
 
   useEffect(() => {
     const load = async () => {
       try {
         const data = await getStudentProfile();
         setProfile(data);
+        setFormState({
+          full_name: data.full_name ?? "",
+          phone: data.phone ?? "",
+          cgpa: data.cgpa != null ? String(data.cgpa) : "",
+        });
+        setPhotoUrl(resolveRemoteUrl(data.photo_url ?? null));
       } catch (error) {
         console.error(error);
       }
     };
     load();
   }, []);
+
+  useEffect(() => {
+    if (profile?.photo_url) {
+      setPhotoUrl(resolveRemoteUrl(profile.photo_url));
+    }
+  }, [profile]);
+
+  const handlePhotoFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please choose a valid image file.");
+      return;
+    }
+    if (previewPhoto) {
+      URL.revokeObjectURL(previewPhoto);
+    }
+    setSelectedPhoto(file);
+    setPreviewPhoto(URL.createObjectURL(file));
+  };
+
+  const handleUploadPhoto = async () => {
+    if (!selectedPhoto) return;
+    setUploadingPhoto(true);
+    try {
+      const result = await uploadStudentPhoto(profile.id, selectedPhoto);
+      const remoteUrl = resolveRemoteUrl(result.photo_url ?? null);
+      setPhotoUrl(remoteUrl);
+      setSelectedPhoto(null);
+      setPreviewPhoto(null);
+      const session = getSession();
+      if (session) {
+        setSession({ ...session, photoUrl: remoteUrl });
+      }
+      toast.success("Profile photo uploaded.");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Upload failed.";
+      toast.error(message);
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
+
+  const completion = useMemo(() => {
+    const fields = [
+      formState.full_name.trim() !== "",
+      formState.phone.trim() !== "",
+      formState.cgpa.trim() !== "",
+      Boolean(photoUrl),
+      Boolean(profile?.resume_path),
+    ];
+    return Math.round((fields.filter(Boolean).length / fields.length) * 100);
+  }, [formState, photoUrl, profile?.resume_path]);
+
+  const handleSaveChanges = async () => {
+    setSavingProfile(true);
+    try {
+      const cgpaValue = formState.cgpa.trim() ? Number(formState.cgpa) : null;
+      if (formState.cgpa.trim() && Number.isNaN(cgpaValue)) {
+        toast.error("CGPA must be a valid number.");
+        setSavingProfile(false);
+        return;
+      }
+
+      const result = await updateStudentProfile({
+        full_name: formState.full_name.trim() || null,
+        phone: formState.phone.trim() || null,
+        cgpa: cgpaValue,
+      });
+
+      setProfile(result);
+      setFormState({
+        full_name: result.full_name ?? "",
+        phone: result.phone ?? "",
+        cgpa: result.cgpa != null ? String(result.cgpa) : "",
+      });
+
+      const session = getSession();
+      if (session) {
+        setSession({ ...session, name: result.full_name ?? session.name });
+      }
+
+      toast.success("Profile saved.");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Save failed.";
+      toast.error(message);
+    } finally {
+      setSavingProfile(false);
+    }
+  };
 
   if (!profile) return null;
 
@@ -40,19 +148,34 @@ function ProfilePage() {
     <DashboardShell title="My Profile" subtitle="Keep your academic and contact information up to date.">
       <div className="grid lg:grid-cols-3 gap-6">
         <Card className="p-6 lg:col-span-1 flex flex-col items-center text-center">
-          <div className="mb-4">
-            <img 
-              src="/images/gvp-logo.png" 
-              alt="GVPCDPGC Official Seal" 
-              className="h-32 w-32 object-contain"
-            />
-          </div>
-          <Avatar className="h-24 w-24"><AvatarFallback className="bg-primary text-primary-foreground text-xl">{initials}</AvatarFallback></Avatar>
+          <Avatar className="h-24 w-24">
+            {previewPhoto || photoUrl ? (
+              <AvatarImage src={previewPhoto ?? photoUrl ?? undefined} alt="Profile photo" />
+            ) : (
+              <AvatarFallback className="bg-primary text-primary-foreground text-xl">{initials}</AvatarFallback>
+            )}
+          </Avatar>
           <div className="mt-3 font-semibold text-lg">{profile.full_name ?? profile.email}</div>
           <div className="text-sm text-muted-foreground">{profile.email}</div>
-          <div className="mt-2 flex flex-wrap gap-1.5 justify-center">
-            <Badge variant="secondary">{profile.program_id ?? "Program"}</Badge>
-            <Badge variant="outline">{profile.department_id ?? "Department"}</Badge>
+          <div className="mt-4 flex flex-col items-center gap-2">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              className="hidden"
+              onChange={handlePhotoFileSelect}
+            />
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <Button variant="outline" onClick={() => fileInputRef.current?.click()}>
+                {selectedPhoto ? "Choose another photo" : "Choose photo"}
+              </Button>
+              {selectedPhoto ? (
+                <Button onClick={handleUploadPhoto} disabled={uploadingPhoto}>
+                  {uploadingPhoto ? "Uploading..." : "Upload photo"}
+                </Button>
+              ) : null}
+            </div>
+            <p className="text-xs text-muted-foreground">PNG, JPG or WEBP. Max 2MB.</p>
           </div>
           <div className="w-full mt-6 text-left">
             <div className="flex items-center justify-between text-xs mb-1.5">
@@ -68,16 +191,28 @@ function ProfilePage() {
           <section>
             <h3 className="font-semibold mb-3">Basic information</h3>
             <div className="grid sm:grid-cols-2 gap-4">
-              <Field label="Full name" defaultValue={profile.full_name ?? ""} />
+              <Field
+                label="Full name"
+                value={formState.full_name}
+                onChange={(e) => setFormState({ ...formState, full_name: e.target.value })}
+              />
               <Field label="Roll number" defaultValue={profile.roll_number ?? ""} disabled />
-              <Field label="Phone" defaultValue={profile.phone ?? ""} />
+              <Field
+                label="Phone"
+                value={formState.phone}
+                onChange={(e) => setFormState({ ...formState, phone: e.target.value })}
+              />
               <Field label="Date of birth" type="date" defaultValue="2003-08-12" />
             </div>
           </section>
           <section>
             <h3 className="font-semibold mb-3">Academic</h3>
             <div className="grid sm:grid-cols-3 gap-4">
-              <Field label="CGPA" defaultValue={profile.cgpa ? String(profile.cgpa) : ""} />
+              <Field
+                label="CGPA"
+                value={formState.cgpa}
+                onChange={(e) => setFormState({ ...formState, cgpa: e.target.value })}
+              />
               <Field label="10th %" defaultValue="92.4" />
               <Field label="12th %" defaultValue="88.6" />
               <Field label="Semester" defaultValue="6" />
@@ -99,7 +234,9 @@ function ProfilePage() {
           </section>
           <div className="flex justify-end gap-2">
             <Button variant="outline">Cancel</Button>
-            <Button onClick={() => toast.success("Profile saved (demo)")}>Save changes</Button>
+            <Button onClick={handleSaveChanges} disabled={savingProfile}>
+              {savingProfile ? "Saving..." : "Save changes"}
+            </Button>
           </div>
         </Card>
       </div>

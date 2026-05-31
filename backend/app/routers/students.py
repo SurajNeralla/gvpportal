@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session, selectinload
 from typing import List, Optional
 from ..database import get_session
 from ..models import User, Student, Department, Program
-from ..schemas import StudentCreate, StudentRead, DepartmentRead, ProgramRead
+from ..schemas import StudentCreate, StudentRead, StudentUpdate, DepartmentRead, ProgramRead
 from ..auth import hash_password
 from ..dependencies import require_roles, get_current_user
 from ..utils import ensure_upload_dir, validate_email_domain
@@ -48,6 +48,8 @@ def list_students(department_id: int = None, db: Session = Depends(get_session))
             "roll_number": student.roll_number,
             "cgpa": student.cgpa,
             "phone": student.phone,
+            "photo_path": student.photo_path,
+            "photo_url": f"/uploads/{os.path.basename(student.photo_path)}" if student.photo_path else None,
             "resume_path": student.resume_path,
             "department_id": student.department_id,
             "program_id": student.program_id,
@@ -70,6 +72,42 @@ def get_my_student(current_user: User = Depends(get_current_user), db: Session =
         "roll_number": student.roll_number,
         "cgpa": student.cgpa,
         "phone": student.phone,
+        "photo_path": student.photo_path,
+        "photo_url": f"/uploads/{os.path.basename(student.photo_path)}" if student.photo_path else None,
+        "resume_path": student.resume_path,
+        "department_id": student.department_id,
+        "program_id": student.program_id,
+        "email": student.user.email if student.user else None,
+        "full_name": student.user.full_name if student.user else None,
+    }
+
+
+@router.patch("/me", response_model=StudentRead)
+def update_my_student(payload: StudentUpdate, current_user: User = Depends(get_current_user), db: Session = Depends(get_session)):
+    stmt = select(Student).where(Student.user_id == current_user.id).options(selectinload(Student.user))
+    student = db.execute(stmt).scalars().first()
+    if not student:
+        raise HTTPException(status_code=404, detail="Student profile missing")
+    if payload.full_name is not None:
+        if student.user:
+            student.user.full_name = payload.full_name
+    if payload.phone is not None:
+        student.phone = payload.phone
+    if payload.cgpa is not None:
+        student.cgpa = payload.cgpa
+    db.add(student)
+    if student.user:
+        db.add(student.user)
+    db.commit()
+    db.refresh(student)
+    return {
+        "id": student.id,
+        "user_id": student.user_id,
+        "roll_number": student.roll_number,
+        "cgpa": student.cgpa,
+        "phone": student.phone,
+        "photo_path": student.photo_path,
+        "photo_url": f"/uploads/{os.path.basename(student.photo_path)}" if student.photo_path else None,
         "resume_path": student.resume_path,
         "department_id": student.department_id,
         "program_id": student.program_id,
@@ -216,6 +254,34 @@ def upload_resume(student_id: int, file: UploadFile = File(...), current_user: U
     db.add(student)
     db.commit()
     return {"resume_path": path}
+
+
+@router.post("/{student_id}/photo")
+def upload_photo(student_id: int, file: UploadFile = File(...), current_user: User = Depends(get_current_user), db: Session = Depends(get_session)):
+    stmt = select(Student).where(Student.id == student_id)
+    student = db.execute(stmt).scalars().first()
+    if not student:
+        raise HTTPException(status_code=404, detail="Student not found")
+    if current_user.role == "Student" and current_user.id != student.user_id:
+        raise HTTPException(status_code=403, detail="Not allowed")
+    if file.content_type not in ("image/jpeg", "image/png", "image/webp"):
+        raise HTTPException(status_code=400, detail="Photo must be a JPEG, PNG, or WEBP image")
+    MAX = int(os.getenv("MAX_PHOTO_SIZE", "2097152"))
+    contents = file.file.read()
+    if len(contents) > MAX:
+        raise HTTPException(status_code=400, detail="Photo too large")
+    ext = {
+        "image/jpeg": ".jpg",
+        "image/png": ".png",
+        "image/webp": ".webp",
+    }[file.content_type]
+    path = os.path.join(UPLOAD_DIR, f"student_photo_{student_id}{ext}")
+    with open(path, "wb") as f:
+        f.write(contents)
+    student.photo_path = path
+    db.add(student)
+    db.commit()
+    return {"photo_path": path, "photo_url": f"/uploads/student_photo_{student_id}{ext}"}
 
 
 @router.get("/programs", response_model=List[ProgramRead])

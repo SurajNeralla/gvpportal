@@ -7,7 +7,7 @@ import {
 import { clearSession, getSession, type Role, type SessionUser, deptName, progName } from "@/lib/mock";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { useSearch } from "@/lib/searchContext";
 import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -53,9 +53,15 @@ export function DashboardShell({ children, title, subtitle, actions }: { childre
   const path = useRouterState({ select: s => s.location.pathname });
 
   useEffect(() => {
-    const s = getSession();
-    if (!s) { navigate({ to: "/login" }); return; }
-    setUser(s);
+    const updateUser = () => {
+      const s = getSession();
+      if (!s) { navigate({ to: "/login" }); return; }
+      setUser(s);
+    };
+
+    updateUser();
+    window.addEventListener("gvp_session_changed", updateUser);
+    return () => window.removeEventListener("gvp_session_changed", updateUser);
   }, [navigate]);
 
   if (!user) return null;
@@ -128,7 +134,13 @@ export function DashboardShell({ children, title, subtitle, actions }: { childre
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted">
-                  <Avatar className="h-8 w-8"><AvatarFallback className="bg-primary text-primary-foreground text-xs">{initials}</AvatarFallback></Avatar>
+                  <Avatar className="h-8 w-8">
+              {user.photoUrl ? (
+                <AvatarImage src={user.photoUrl} alt={user.name} />
+              ) : (
+                <AvatarFallback className="bg-primary text-primary-foreground text-xs">{initials}</AvatarFallback>
+              )}
+            </Avatar>
                   <div className="hidden sm:block text-left">
                     <div className="text-sm font-medium leading-tight">{user.name}</div>
                     <div className="text-[11px] text-muted-foreground capitalize">{user.role} · {progName(user.programId ?? "")}</div>
