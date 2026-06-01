@@ -139,6 +139,7 @@ export function DashboardShell({
 
   if (!user) return null;
   const items = navByRole[user.role];
+  const showProfileMenuItem = user.role === "student";
   const initials = user.name
     .split(" ")
     .map((s) => s[0])
@@ -235,9 +236,12 @@ export function DashboardShell({
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
                 <DropdownMenuLabel>{user.email}</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onSelect={() => navigate({ to: "/profile" })}>Profile</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => navigate({ to: "/login" })}>Switch role</DropdownMenuItem>
+                {showProfileMenuItem ? (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onSelect={() => navigate({ to: "/profile" })}>My Profile</DropdownMenuItem>
+                  </>
+                ) : null}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   onSelect={() => {
