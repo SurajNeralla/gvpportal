@@ -135,3 +135,25 @@
   * { border-color: var(--color-border); }
   body { background-color: var(--color-background); color: var(--color-foreground); font-feature-settings: "cv02","cv03","cv04","cv11"; }
 }
+
+@keyframes announcement-scroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.announcement-ticker {
+  height: 2.5rem;
+  display: flex;
+  align-items: center;
+}
+
+.announcement-track {
+  display: inline-flex;
+  width: max-content;
+  white-space: nowrap;
+  animation: announcement-scroll 36s linear infinite;
+}
