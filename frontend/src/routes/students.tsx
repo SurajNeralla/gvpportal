@@ -11,17 +11,35 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Download, Search } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Download, Search, Eye } from "lucide-react";
 
 export const Route = createFileRoute("/students")({ component: StudentsPage });
 
 function StudentsPage() {
   const session = getSession();
+  const apiBase = import.meta.env.VITE_API_URL ?? "";
   const { query, setQuery } = useSearch();
   const [departmentFilter, setDepartmentFilter] = useState<string>("all");
+  const [resumeFilter, setResumeFilter] = useState<string>("all");
   const [students, setStudents] = useState<any[]>([]);
   const [departments, setDepartments] = useState<any[]>([]);
   const [programs, setPrograms] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const resumeParam = params.get("resume");
+      if (resumeParam === "missing" || resumeParam === "uploaded") {
+        setResumeFilter(resumeParam);
+      }
+    }
+  }, []);
+
+  const resolveRemoteUrl = (path: string | null) => {
+    if (!path) return null;
+    return path.startsWith("http") ? path : `${apiBase}${path}`;
+  };
 
   useEffect(() => {
     const load = async () => {
@@ -59,6 +77,7 @@ function StudentsPage() {
 
   const filtered = scoped.filter(s =>
     (departmentFilter === "all" || Number(departmentFilter) === s.department_id) &&
+    (resumeFilter === "all" || (resumeFilter === "uploaded" ? s.resume_url : !s.resume_url)) &&
     (query === "" || `${s.full_name ?? s.email}`.toLowerCase().includes(query.toLowerCase()) || (s.roll_number ?? "").toLowerCase().includes(query.toLowerCase()))
   );
 
@@ -84,6 +103,14 @@ function StudentsPage() {
               {allowedDepts.map(d => <SelectItem key={d.id} value={String(d.id)}>{d.name}</SelectItem>)}
             </SelectContent>
           </Select>
+          <Select value={resumeFilter} onValueChange={setResumeFilter}>
+            <SelectTrigger className="w-[220px]"><SelectValue placeholder="Resume Status" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Resume Statuses</SelectItem>
+              <SelectItem value="uploaded">Uploaded Resume</SelectItem>
+              <SelectItem value="missing">Missing Resume</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
       </Card>
 
@@ -96,11 +123,13 @@ function StudentsPage() {
               <TableHead>Department</TableHead>
               <TableHead className="text-right">CGPA</TableHead>
               <TableHead className="text-right">Program</TableHead>
+              <TableHead className="text-right">Resume</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filtered.slice(0, 50).map(s => {
               const initials = `${s.full_name ?? s.email}`.split(" ").map((p: string) => p[0]).slice(0,2).join("");
+              const resumeUrl = resolveRemoteUrl(s.resume_url);
               return (
                 <TableRow key={s.id} className="hover:bg-muted/40">
                   <TableCell>
@@ -114,13 +143,26 @@ function StudentsPage() {
                   </TableCell>
                   <TableCell className="font-mono text-xs">{s.roll_number}</TableCell>
                   <TableCell className="text-sm">{deptName(s.department_id)}</TableCell>
-                  <TableCell className="text-right tabular-nums">{s.cgpa ?? "�"}</TableCell>
+                  <TableCell className="text-right tabular-nums">{s.cgpa ?? "—"}</TableCell>
                   <TableCell className="text-right">{progName(s.program_id)}</TableCell>
+                  <TableCell className="text-right">
+                    {resumeUrl ? (
+                      <Badge variant="outline" className="border-success text-success bg-success/5 hover:bg-success/15 transition-colors cursor-pointer" asChild>
+                        <a href={resumeUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1">
+                          <Eye className="h-3.5 w-3.5" /> Uploaded
+                        </a>
+                      </Badge>
+                    ) : (
+                      <Badge variant="outline" className="border-destructive text-destructive bg-destructive/5">
+                        Missing
+                      </Badge>
+                    )}
+                  </TableCell>
                 </TableRow>
               );
             })}
             {filtered.length === 0 && (
-              <TableRow><TableCell colSpan={5} className="text-center py-10 text-muted-foreground">No students match your filters.</TableCell></TableRow>
+              <TableRow><TableCell colSpan={6} className="text-center py-10 text-muted-foreground">No students match your filters.</TableCell></TableRow>
             )}
           </TableBody>
         </Table>

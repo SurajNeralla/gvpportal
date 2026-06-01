@@ -1,12 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { DashboardShell } from "@/components/DashboardShell";
 import { getSession, type Role } from "@/lib/mock";
 import { getDrives, getStudents, getApplications, getMyApplications } from "@/lib/api";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Briefcase, GraduationCap, TrendingUp, Award, ArrowRight, Calendar, Users, IndianRupee } from "lucide-react";
+import { Briefcase, GraduationCap, TrendingUp, Award, ArrowRight, Calendar, Users, IndianRupee, FileText } from "lucide-react";
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip, Line, LineChart, CartesianGrid } from "recharts";
 import { toast } from "sonner";
 
@@ -69,10 +69,39 @@ function DashboardPage() {
 
   if (!session) return null;
 
+  const deptNum = session.departmentId ? Number(session.departmentId) : undefined;
+  const progNum = session.programId ? Number(session.programId) : undefined;
+
+  const scopedStudents = (() => {
+    if (role === "tpo" || role === "faculty") {
+      return students.filter(s => s.department_id === deptNum);
+    }
+    if (role === "dean") {
+      return students.filter(s => s.program_id === progNum);
+    }
+    return students;
+  })();
+
+  const scopedApplications = (() => {
+    if (role === "tpo" || role === "faculty") {
+      return applications.filter(a =>
+        students.some(s => s.id === a.student_id && s.department_id === deptNum)
+      );
+    }
+    if (role === "dean") {
+      return applications.filter(a =>
+        students.some(s => s.id === a.student_id && s.program_id === progNum)
+      );
+    }
+    return applications;
+  })();
+
   const openDrives = drives.filter(d => d.status === "open");
-  const selectedApplications = applications.filter(a => a.status === "selected");
-  const totalStudents = students.length;
+  const selectedApplications = scopedApplications.filter(a => a.status === "selected");
+  const totalStudents = scopedStudents.length;
   const avgPackage = openDrives.length ? (openDrives.reduce((sum, d) => sum + (Number(d.salary_package) || 0), 0) / openDrives.length).toFixed(2) : "0";
+
+  const missingResumeStudents = scopedStudents.filter(s => !s.resume_url);
 
   const monthly = [
     { m: "Jan", placements: 12 },
@@ -177,7 +206,7 @@ function DashboardPage() {
         </Card>
       </div>
 
-      <div className="grid lg:grid-cols-2 gap-4 mt-6">
+      <div className="grid lg:grid-cols-3 gap-4 mt-6">
         <Card className="p-5">
           <div className="flex items-center justify-between mb-3">
             <h3 className="font-semibold">Active drives</h3>
@@ -213,6 +242,46 @@ function DashboardPage() {
             ))}
             {!openDrives.length && <div>No upcoming open drives.</div>}
           </div>
+        </Card>
+        <Card className="p-5 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="font-semibold flex items-center gap-2">
+                <FileText className="h-4 w-4 text-warning" /> Missing Resumes
+              </h3>
+              {missingResumeStudents.length > 0 && (
+                <Badge variant="outline" className="border-warning text-warning bg-warning/5">
+                  {missingResumeStudents.length} Pending
+                </Badge>
+              )}
+            </div>
+            <div className="space-y-2 mt-2">
+              {missingResumeStudents.length === 0 ? (
+                <div className="text-sm text-muted-foreground py-4 text-center">
+                  🎉 All students have resumes!
+                </div>
+              ) : (
+                missingResumeStudents.slice(0, 4).map((s) => (
+                  <div key={s.id} className="flex items-center justify-between border border-border/60 rounded-md p-2 hover:bg-muted/30 transition-colors">
+                    <div>
+                      <div className="font-medium text-xs text-foreground">{s.full_name ?? s.email}</div>
+                      <div className="text-[10px] text-muted-foreground">{s.roll_number || "No Roll No"}</div>
+                    </div>
+                    <Badge variant="outline" className="text-[9px] border-amber-500/30 text-amber-500 bg-amber-500/5">
+                      No Resume
+                    </Badge>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+          {missingResumeStudents.length > 0 && (
+            <div className="mt-4 pt-3 border-t border-border/50">
+              <a href="/students?resume=missing" className="text-xs text-accent hover:underline flex items-center justify-center gap-1">
+                View all missing resumes <ArrowRight className="h-3 w-3" />
+              </a>
+            </div>
+          )}
         </Card>
       </div>
     </DashboardShell>
