@@ -18,9 +18,11 @@ def create_drive(payload: DriveCreate, db: Session = Depends(get_session), curre
     if not current_user.department_id:
         raise HTTPException(status_code=400, detail="TPO must be assigned to a department")
 
-    # A TPO can only publish drives for their own department.
-    eligible_department_ids = [current_user.department_id]
-    program_ids = [current_user.program_id] if current_user.program_id is not None else None
+    eligible_department_ids = payload.eligible_department_ids or [current_user.department_id]
+    if not eligible_department_ids:
+        eligible_department_ids = [current_user.department_id]
+
+    program_ids = payload.program_ids if payload.program_ids else ([current_user.program_id] if current_user.program_id is not None else None)
 
     drive = RecruitmentDrive(
         company_name=payload.company_name,
@@ -51,7 +53,7 @@ def list_drives(db: Session = Depends(get_session), current_user = Depends(get_c
         dep_ids = [link.department_id for link in drive.department_links] if drive.department_links else []
         program_ids = [int(pid) for pid in drive.program_ids.split(",") if pid.strip()] if drive.program_ids else None
         if current_user.role == "Student":
-            if drive.min_cgpa and current_user.program_id is not None and current_user.program_id not in (program_ids or []):
+            if program_ids and current_user.program_id is not None and current_user.program_id not in program_ids:
                 continue
             if dep_ids and current_user.department_id not in dep_ids:
                 continue
