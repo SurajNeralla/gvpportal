@@ -17,6 +17,7 @@ import {
 import { clearSession, getSession, type Role, type SessionUser, deptName, progName } from "@/lib/mock";
 import { getApplications, getDrives, getMyApplications, getNotifications, getStudentProfile } from "@/lib/api";
 import { AnnouncementTicker } from "@/components/AnnouncementTicker";
+import { Footer } from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -266,6 +267,7 @@ export function DashboardShell({
           </div>
           {children}
         </main>
+        <Footer />
       </div>
     </div>
   );
