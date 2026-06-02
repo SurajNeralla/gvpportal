@@ -135,7 +135,18 @@ export async function getStudentProfile() {
   return apiFetch("/students/me");
 }
 
-export async function updateStudentProfile(payload: { full_name?: string | null; phone?: string | null; cgpa?: number | null }) {
+export async function updateStudentProfile(payload: {
+  full_name?: string | null;
+  phone?: string | null;
+  cgpa?: number | null;
+  date_of_birth?: string | null;
+  tenth_percentage?: number | null;
+  twelfth_percentage?: number | null;
+  semester?: number | null;
+  backlogs?: number | null;
+  skills?: string | null;
+  projects?: string | null;
+}) {
   return apiFetch("/students/me", {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },

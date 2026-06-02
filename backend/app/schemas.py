@@ -51,6 +51,13 @@ class StudentUpdate(BaseSchema):
     full_name: Optional[str]
     phone: Optional[str]
     cgpa: Optional[float]
+    date_of_birth: Optional[str]
+    tenth_percentage: Optional[float]
+    twelfth_percentage: Optional[float]
+    semester: Optional[int]
+    backlogs: Optional[int]
+    skills: Optional[str]
+    projects: Optional[str]
 
 
 class DriveCreate(BaseSchema):
@@ -73,6 +80,13 @@ class StudentRead(BaseSchema):
     roll_number: Optional[str]
     cgpa: Optional[float]
     phone: Optional[str]
+    date_of_birth: Optional[str]
+    tenth_percentage: Optional[float]
+    twelfth_percentage: Optional[float]
+    semester: Optional[int]
+    backlogs: Optional[int]
+    skills: Optional[str]
+    projects: Optional[str]
     photo_path: Optional[str]
     photo_url: Optional[str]
     resume_path: Optional[str]

@@ -19,7 +19,18 @@ function ProfilePage() {
   const session = getSession();
   const apiBase = import.meta.env.VITE_API_URL ?? "";
   const [profile, setProfile] = useState<any>(null);
-  const [formState, setFormState] = useState({ full_name: "", phone: "", cgpa: "" });
+  const [formState, setFormState] = useState({
+    full_name: "",
+    phone: "",
+    cgpa: "",
+    date_of_birth: "",
+    tenth_percentage: "",
+    twelfth_percentage: "",
+    semester: "",
+    backlogs: "",
+    skills: "",
+    projects: "",
+  });
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [previewPhoto, setPreviewPhoto] = useState<string | null>(null);
   const [selectedPhoto, setSelectedPhoto] = useState<File | null>(null);
@@ -41,6 +52,13 @@ function ProfilePage() {
           full_name: data.full_name ?? "",
           phone: data.phone ?? "",
           cgpa: data.cgpa != null ? String(data.cgpa) : "",
+          date_of_birth: data.date_of_birth ?? "",
+          tenth_percentage: data.tenth_percentage != null ? String(data.tenth_percentage) : "",
+          twelfth_percentage: data.twelfth_percentage != null ? String(data.twelfth_percentage) : "",
+          semester: data.semester != null ? String(data.semester) : "",
+          backlogs: data.backlogs != null ? String(data.backlogs) : "",
+          skills: data.skills ?? "",
+          projects: data.projects ?? "",
         });
         setPhotoUrl(resolveRemoteUrl(data.photo_url ?? null));
       } catch (error) {
@@ -97,6 +115,13 @@ function ProfilePage() {
       formState.full_name.trim() !== "",
       formState.phone.trim() !== "",
       formState.cgpa.trim() !== "",
+      formState.date_of_birth.trim() !== "",
+      formState.tenth_percentage.trim() !== "",
+      formState.twelfth_percentage.trim() !== "",
+      formState.semester.trim() !== "",
+      formState.backlogs.trim() !== "",
+      formState.skills.trim() !== "",
+      formState.projects.trim() !== "",
       Boolean(photoUrl),
       Boolean(profile?.resume_path),
     ];
@@ -107,8 +132,32 @@ function ProfilePage() {
     setSavingProfile(true);
     try {
       const cgpaValue = formState.cgpa.trim() ? Number(formState.cgpa) : null;
+      const tenthValue = formState.tenth_percentage.trim() ? Number(formState.tenth_percentage) : null;
+      const twelfthValue = formState.twelfth_percentage.trim() ? Number(formState.twelfth_percentage) : null;
+      const semesterValue = formState.semester.trim() ? Number(formState.semester) : null;
+      const backlogsValue = formState.backlogs.trim() ? Number(formState.backlogs) : null;
       if (formState.cgpa.trim() && Number.isNaN(cgpaValue)) {
         toast.error("CGPA must be a valid number.");
+        setSavingProfile(false);
+        return;
+      }
+      if (formState.tenth_percentage.trim() && Number.isNaN(tenthValue)) {
+        toast.error("10th % must be a valid number.");
+        setSavingProfile(false);
+        return;
+      }
+      if (formState.twelfth_percentage.trim() && Number.isNaN(twelfthValue)) {
+        toast.error("12th % must be a valid number.");
+        setSavingProfile(false);
+        return;
+      }
+      if (formState.semester.trim() && Number.isNaN(semesterValue)) {
+        toast.error("Semester must be a valid whole number.");
+        setSavingProfile(false);
+        return;
+      }
+      if (formState.backlogs.trim() && Number.isNaN(backlogsValue)) {
+        toast.error("Backlogs must be a valid whole number.");
         setSavingProfile(false);
         return;
       }
@@ -117,6 +166,13 @@ function ProfilePage() {
         full_name: formState.full_name.trim() || null,
         phone: formState.phone.trim() || null,
         cgpa: cgpaValue,
+        date_of_birth: formState.date_of_birth.trim() || null,
+        tenth_percentage: tenthValue,
+        twelfth_percentage: twelfthValue,
+        semester: semesterValue,
+        backlogs: backlogsValue,
+        skills: formState.skills.trim() || null,
+        projects: formState.projects.trim() || null,
       });
 
       setProfile(result);
@@ -124,6 +180,13 @@ function ProfilePage() {
         full_name: result.full_name ?? "",
         phone: result.phone ?? "",
         cgpa: result.cgpa != null ? String(result.cgpa) : "",
+        date_of_birth: result.date_of_birth ?? "",
+        tenth_percentage: result.tenth_percentage != null ? String(result.tenth_percentage) : "",
+        twelfth_percentage: result.twelfth_percentage != null ? String(result.twelfth_percentage) : "",
+        semester: result.semester != null ? String(result.semester) : "",
+        backlogs: result.backlogs != null ? String(result.backlogs) : "",
+        skills: result.skills ?? "",
+        projects: result.projects ?? "",
       });
 
       const session = getSession();
@@ -202,7 +265,12 @@ function ProfilePage() {
                 value={formState.phone}
                 onChange={(e) => setFormState({ ...formState, phone: e.target.value })}
               />
-              <Field label="Date of birth" type="date" defaultValue="2003-08-12" />
+              <Field
+                label="Date of birth"
+                type="date"
+                value={formState.date_of_birth}
+                onChange={(e) => setFormState({ ...formState, date_of_birth: e.target.value })}
+              />
             </div>
           </section>
           <section>
@@ -213,10 +281,26 @@ function ProfilePage() {
                 value={formState.cgpa}
                 onChange={(e) => setFormState({ ...formState, cgpa: e.target.value })}
               />
-              <Field label="10th %" defaultValue="92.4" />
-              <Field label="12th %" defaultValue="88.6" />
-              <Field label="Semester" defaultValue="6" />
-              <Field label="Backlogs" defaultValue="0" />
+              <Field
+                label="10th %"
+                value={formState.tenth_percentage}
+                onChange={(e) => setFormState({ ...formState, tenth_percentage: e.target.value })}
+              />
+              <Field
+                label="12th %"
+                value={formState.twelfth_percentage}
+                onChange={(e) => setFormState({ ...formState, twelfth_percentage: e.target.value })}
+              />
+              <Field
+                label="Semester"
+                value={formState.semester}
+                onChange={(e) => setFormState({ ...formState, semester: e.target.value })}
+              />
+              <Field
+                label="Backlogs"
+                value={formState.backlogs}
+                onChange={(e) => setFormState({ ...formState, backlogs: e.target.value })}
+              />
             </div>
           </section>
           <section>
@@ -224,11 +308,20 @@ function ProfilePage() {
             <div className="space-y-3">
               <div>
                 <Label>Skills (comma separated)</Label>
-                <Input defaultValue="React, TypeScript, Node.js, SQL, Python" className="mt-1.5" />
+                <Input
+                  value={formState.skills}
+                  onChange={(e) => setFormState({ ...formState, skills: e.target.value })}
+                  className="mt-1.5"
+                />
               </div>
               <div>
                 <Label>Projects</Label>
-                <Textarea rows={4} defaultValue="� Placement portal � full-stack platform with RBAC and analytics.\n� Inventory tracker � Node.js + Postgres." className="mt-1.5" />
+                <Textarea
+                  rows={4}
+                  value={formState.projects}
+                  onChange={(e) => setFormState({ ...formState, projects: e.target.value })}
+                  className="mt-1.5"
+                />
               </div>
             </div>
           </section>

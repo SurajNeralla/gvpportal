@@ -39,6 +39,13 @@ def build_student_response(student: Student):
         "roll_number": student.roll_number,
         "cgpa": student.cgpa,
         "phone": student.phone,
+        "date_of_birth": student.date_of_birth,
+        "tenth_percentage": student.tenth_percentage,
+        "twelfth_percentage": student.twelfth_percentage,
+        "semester": student.semester,
+        "backlogs": student.backlogs,
+        "skills": student.skills,
+        "projects": student.projects,
         "photo_path": student.photo_path,
         "photo_url": build_upload_url(student.photo_path),
         "resume_path": student.resume_path,
@@ -98,6 +105,20 @@ def update_my_student(payload: StudentUpdate, current_user: User = Depends(get_c
         student.phone = payload.phone
     if payload.cgpa is not None:
         student.cgpa = payload.cgpa
+    if payload.date_of_birth is not None:
+        student.date_of_birth = payload.date_of_birth
+    if payload.tenth_percentage is not None:
+        student.tenth_percentage = payload.tenth_percentage
+    if payload.twelfth_percentage is not None:
+        student.twelfth_percentage = payload.twelfth_percentage
+    if payload.semester is not None:
+        student.semester = payload.semester
+    if payload.backlogs is not None:
+        student.backlogs = payload.backlogs
+    if payload.skills is not None:
+        student.skills = payload.skills
+    if payload.projects is not None:
+        student.projects = payload.projects
     db.add(student)
     if student.user:
         db.add(student.user)
