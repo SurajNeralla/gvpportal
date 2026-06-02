@@ -17,8 +17,3 @@ services:
     envVars:
       - key: NODE_VERSION
         value: 20.0.0
-      - key: VITE_API_URL
-        fromService:
-          type: web
-          name: gvp-placement-backend
-          envVarKey: RENDER_EXTERNAL_URL
