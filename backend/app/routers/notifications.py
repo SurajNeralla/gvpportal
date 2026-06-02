@@ -3,8 +3,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 from ..database import get_session
-from ..models import Notification, Student, RecruitmentDrive
-from ..schemas import NotificationRead
+from ..models import Notification, Student, RecruitmentDrive, PushSubscription
+from ..schemas import NotificationRead, PushSubscriptionCreate
 from ..dependencies import get_current_user
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
@@ -76,3 +76,22 @@ def list_notifications(current_user = Depends(get_current_user), db: Session = D
 
     notifications.sort(key=lambda item: item["date"], reverse=True)
     return notifications
+
+@router.post("/subscribe")
+def subscribe_to_push(subscription: PushSubscriptionCreate, current_user = Depends(get_current_user), db: Session = Depends(get_session)):
+    stmt = select(PushSubscription).where(PushSubscription.endpoint == subscription.endpoint)
+    existing = db.execute(stmt).scalars().first()
+    if existing:
+        existing.user_id = current_user.id
+        existing.p256dh = subscription.keys.p256dh
+        existing.auth = subscription.keys.auth
+    else:
+        new_sub = PushSubscription(
+            user_id=current_user.id,
+            endpoint=subscription.endpoint,
+            p256dh=subscription.keys.p256dh,
+            auth=subscription.keys.auth
+        )
+        db.add(new_sub)
+    db.commit()
+    return {"status": "subscribed"}

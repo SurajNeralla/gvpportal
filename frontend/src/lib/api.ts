@@ -1,6 +1,6 @@
 import { getSession, setSession, normalizeRole, SessionUser } from "./mock";
 
-const API_BASE = import.meta.env.VITE_API_URL ?? "";
+export const API_BASE = import.meta.env.VITE_API_URL ?? "";
 
 function authHeaders(): Record<string, string> {
   const session = getSession();
@@ -17,7 +17,7 @@ async function handleResponse(response: Response) {
   return data;
 }
 
-async function apiFetch(path: string, options: RequestInit = {}) {
+export async function apiFetch(path: string, options: RequestInit = {}) {
   const headers = { ...options.headers, ...authHeaders() };
   const url = API_BASE ? `${API_BASE}${path}` : path;
   const response = await fetch(url, { ...options, headers });
@@ -54,8 +54,11 @@ export async function login(email: string, password: string) {
       headers: { Authorization: `Bearer ${data.access_token}` },
     });
     const studentData = await handleResponse(studentResponse).catch(() => null);
-    if (studentData?.photo_url) {
-      session.photoUrl = `${API_BASE}${studentData.photo_url}`;
+    if (studentData) {
+      if (studentData.photo_url) {
+        session.photoUrl = `${API_BASE}${studentData.photo_url}`;
+      }
+      session.is_alumni = studentData.is_alumni;
     }
   }
   setSession(session);
@@ -170,6 +173,30 @@ export async function getUsers() {
   return apiFetch("/admin/users");
 }
 
+export async function updateApplicationStatus(appId: number, status: string) {
+  return apiFetch(`/applications/${appId}/status?status=${status}`, { method: 'PUT' });
+}
+
+export async function promoteToAlumni(studentId: number) {
+  return apiFetch(`/alumni/promote/${studentId}`, { method: 'POST' });
+}
+
+export async function getAlumniExperiences() {
+  return apiFetch(`/alumni/experiences`);
+}
+
+export async function getAlumniDirectory() {
+  return apiFetch(`/alumni/directory`);
+}
+
+export async function postAlumniExperience(data: any) {
+  return apiFetch(`/alumni/experiences`, {
+    method: 'POST',
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+}
+
 export async function applyToDrive(driveId: number) {
   return apiFetch("/applications/apply", {
     method: "POST",
@@ -223,8 +250,11 @@ export async function refreshSession() {
   if (normalizedRole === "student") {
     try {
       const studentProfile = await getStudentProfile();
-      if (studentProfile.photo_url) {
-        refreshed.photoUrl = `${API_BASE}${studentProfile.photo_url}`;
+      if (studentProfile) {
+        if (studentProfile.photo_url) {
+          refreshed.photoUrl = `${API_BASE}${studentProfile.photo_url}`;
+        }
+        refreshed.is_alumni = studentProfile.is_alumni;
       }
     } catch {
       // ignore if student profile fails

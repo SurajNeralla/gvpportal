@@ -13,6 +13,8 @@ import {
   UploadCloud,
   LogOut,
   ChevronDown,
+  MessageSquare,
+  Library,
 } from "lucide-react";
 import { clearSession, getSession, type Role, type SessionUser, deptName, progName } from "@/lib/mock";
 import { getApplications, getDrives, getMyApplications, getNotifications, getStudentProfile } from "@/lib/api";
@@ -44,6 +46,7 @@ const navByRole: Record<Role, NavItem[]> = {
     { to: "/users", label: "Users", icon: Users },
     { to: "/drives", label: "Recruitment Drives", icon: Briefcase },
     { to: "/reports", label: "Reports", icon: FileText },
+    { to: "/chat", label: "Messages", icon: MessageSquare },
   ],
   tpo: [
     { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -52,12 +55,15 @@ const navByRole: Record<Role, NavItem[]> = {
     { to: "/drives", label: "Recruitment Drives", icon: Briefcase },
     { to: "/applications", label: "Applications", icon: FileSpreadsheet },
     { to: "/analytics", label: "Analytics", icon: BarChart3 },
+    { to: "/chat", label: "Messages", icon: MessageSquare },
+    { to: "/alumni", label: "Alumni Network", icon: Library },
   ],
   faculty: [
     { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
     { to: "/students", label: "Students", icon: GraduationCap },
     { to: "/drives", label: "Placement Drives", icon: Briefcase },
     { to: "/reports", label: "Reports", icon: FileText },
+    { to: "/chat", label: "Messages", icon: MessageSquare },
   ],
   student: [
     { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -66,6 +72,8 @@ const navByRole: Record<Role, NavItem[]> = {
     { to: "/drives", label: "Drives", icon: Briefcase },
     { to: "/applications", label: "Applications", icon: FileSpreadsheet },
     { to: "/notifications", label: "Notifications", icon: Bell },
+    { to: "/chat", label: "Messages", icon: MessageSquare },
+    { to: "/alumni", label: "Alumni Network", icon: Library },
   ],
 };
 
@@ -138,8 +146,15 @@ export function DashboardShell({
   }, [user]);
 
   if (!user) return null;
-  const items = navByRole[user.role];
+  let items = navByRole[user.role];
   const showProfileMenuItem = user.role === "student";
+  if (user.role === "student" && user.is_alumni) {
+    items = [
+      { to: "/alumni", label: "Alumni Network", icon: Library },
+      { to: "/chat", label: "Messages", icon: MessageSquare },
+      { to: "/profile", label: "My Profile", icon: Users },
+    ];
+  }
   const initials = user.name
     .split(" ")
     .map((s) => s[0])

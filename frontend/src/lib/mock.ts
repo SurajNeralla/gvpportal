@@ -12,6 +12,7 @@ export interface SessionUser {
   departmentId: string | null;
   photoUrl?: string | null;
   token?: string | null;
+  is_alumni?: boolean;
 }
 
 const SESSION_KEY = "gvpcdpgc_session";

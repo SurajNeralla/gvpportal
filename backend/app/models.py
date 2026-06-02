@@ -57,6 +57,7 @@ class Student(Base):
     projects = Column(String, nullable=True)
     photo_path = Column(String, nullable=True)
     resume_path = Column(String, nullable=True)
+    is_alumni = Column(Boolean, default=False)
     user = relationship("User", back_populates="student")
     department_id = Column(Integer, ForeignKey("department.id"), nullable=True)
     program_id = Column(Integer, ForeignKey("program.id"), nullable=True)
@@ -107,6 +108,7 @@ class RecruitmentDrive(Base):
     min_cgpa = Column(Float, nullable=True)
     program_ids = Column(String, nullable=True)
     last_date = Column(DateTime, nullable=True)
+    application_link = Column(String, nullable=True)
     department_links = relationship("DriveDepartmentLink", back_populates="drive")
 
 
@@ -132,3 +134,45 @@ class Notification(Base):
     type = Column(String, nullable=False)
     date = Column(String, nullable=False)
     unread = Column(Boolean, nullable=True)
+
+
+class PushSubscription(Base):
+    __tablename__ = "push_subscription"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("user.id"), nullable=False)
+    endpoint = Column(String, nullable=False, unique=True)
+    p256dh = Column(String, nullable=False)
+    auth = Column(String, nullable=False)
+
+    user = relationship("User")
+
+
+class ChatMessage(Base):
+    __tablename__ = "chat_message"
+
+    id = Column(Integer, primary_key=True, index=True)
+    sender_id = Column(Integer, ForeignKey("user.id"), nullable=False)
+    recipient_id = Column(Integer, ForeignKey("user.id"), nullable=True)
+    content = Column(String, nullable=False)
+    is_read = Column(Boolean, default=False)
+    is_edited = Column(Boolean, default=False)
+    is_deleted = Column(Boolean, default=False)
+    timestamp = Column(DateTime, default=datetime.utcnow)
+
+    sender = relationship("User", foreign_keys=[sender_id])
+    recipient = relationship("User", foreign_keys=[recipient_id])
+
+
+class InterviewExperience(Base):
+    __tablename__ = "interview_experience"
+
+    id = Column(Integer, primary_key=True, index=True)
+    alumni_id = Column(Integer, ForeignKey("student.id"), nullable=False)
+    company_name = Column(String, nullable=False)
+    job_role = Column(String, nullable=False)
+    experience_content = Column(String, nullable=False)
+    tips = Column(String, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    alumni = relationship("Student")

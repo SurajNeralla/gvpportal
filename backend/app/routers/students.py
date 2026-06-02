@@ -54,6 +54,7 @@ def build_student_response(student: Student):
         "program_id": student.program_id,
         "email": student.user.email if student.user else None,
         "full_name": student.user.full_name if student.user else None,
+        "is_alumni": student.is_alumni,
     }
 
 

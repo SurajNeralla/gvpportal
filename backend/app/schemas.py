@@ -68,6 +68,7 @@ class DriveCreate(BaseSchema):
     eligible_department_ids: List[int]
     program_ids: Optional[List[int]]
     last_date: Optional[str]
+    application_link: Optional[str] = None
 
 
 class ApplicationCreate(BaseSchema):
@@ -95,6 +96,7 @@ class StudentRead(BaseSchema):
     program_id: Optional[int]
     email: Optional[EmailStr]
     full_name: Optional[str]
+    is_alumni: Optional[bool]
 
 
 class DriveRead(BaseSchema):
@@ -106,6 +108,7 @@ class DriveRead(BaseSchema):
     program_ids: Optional[List[int]]
     eligible_department_ids: List[int]
     last_date: Optional[datetime]
+    application_link: Optional[str] = None
     status: str
 
 
@@ -138,3 +141,13 @@ class NotificationRead(BaseSchema):
 class ProgramRead(BaseSchema):
     id: int
     name: str
+
+
+class PushSubscriptionKeys(BaseModel):
+    p256dh: str
+    auth: str
+
+class PushSubscriptionCreate(BaseModel):
+    endpoint: str
+    expirationTime: Optional[str] = None
+    keys: PushSubscriptionKeys

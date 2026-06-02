@@ -52,6 +52,7 @@ DEFAULT_ACCOUNTS = [
     {"email": "tpo@gvpcdpgc.edu.in", "password": "Tpo1234!", "full_name": "TPO User", "role": "TPO", "department_name": "BCA", "program_name": "UG"},
     {"email": "faculty@gvpcdpgc.edu.in", "password": "Faculty123!", "full_name": "Faculty User", "role": "Faculty", "department_name": "BCA", "program_name": "UG"},
     {"email": "student1@gvpcdpgc.edu.in", "password": "Student123!", "full_name": "Student One", "role": "Student", "department_name": "BCA", "program_name": "UG", "roll_number": "2024BCA001", "cgpa": 8.2},
+    {"email": "alumni@gvpcdpgc.edu.in", "password": "Alumni123!", "full_name": "Alumni User", "role": "Student", "department_name": "BCA", "program_name": "UG", "roll_number": "2020BCA001", "cgpa": 8.5, "is_alumni": True},
 ]
 
 DRIVE_SAMPLE = {
@@ -122,6 +123,7 @@ def init_db():
                     cgpa=account.get("cgpa"),
                     department_id=department.id if department else None,
                     program_id=program.id if program else None,
+                    is_alumni=account.get("is_alumni", False)
                 )
                 session.add(student)
                 session.commit()

@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { COLLEGE_DOMAIN, type Role } from "@/lib/mock";
 import { login } from "@/lib/api";
+import { subscribeToPushNotifications } from "@/lib/push";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -30,11 +31,12 @@ export const Route = createFileRoute("/login")({
   component: LoginPage,
 });
 
-const roleCards: { role: Role; icon: React.ComponentType<{ className?: string }>; title: string; desc: string }[] = [
+const roleCards: { role: Role | "alumni"; icon: React.ComponentType<{ className?: string }>; title: string; desc: string }[] = [
   { role: "student", icon: GraduationCap, title: "Student", desc: "Apply for drives, manage profile & resume." },
   { role: "faculty", icon: BookOpen,      title: "Faculty", desc: "Monitor department students & progress." },
   { role: "tpo",     icon: Building2,     title: "TPO",     desc: "Create drives, manage applications." },
   { role: "dean",    icon: ShieldCheck,   title: "Dean",    desc: "Program-level analytics & administration." },
+  { role: "alumni",  icon: Users,         title: "Alumni",  desc: "Share experiences & network with students." },
 ];
 
 function LoginPage() {
@@ -44,18 +46,26 @@ function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
-  async function quickLogin(role: Role) {
-    const credentials = {
+  async function quickLogin(role: Role | "alumni") {
+    const credentials: Record<string, {email: string, password: string}> = {
       dean: { email: "dean@gvpcdpgc.edu.in", password: "Dean1234!" },
       tpo: { email: "tpo@gvpcdpgc.edu.in", password: "Tpo1234!" },
       faculty: { email: "faculty@gvpcdpgc.edu.in", password: "Faculty123!" },
       student: { email: "student1@gvpcdpgc.edu.in", password: "Student123!" },
+      alumni: { email: "alumni@gvpcdpgc.edu.in", password: "Alumni123!" },
     };
     try {
       setBusy(true);
-      await login(credentials[role].email, credentials[role].password);
+      const session = await login(credentials[role].email, credentials[role].password);
       toast.success(`Signed in as ${role}`);
-      navigate({ to: "/dashboard" });
+      if (role === "student") {
+        subscribeToPushNotifications();
+      }
+      if (session.is_alumni) {
+        navigate({ to: "/alumni" });
+      } else {
+        navigate({ to: "/dashboard" });
+      }
     } catch (error) {
       toast.error(String(error));
     } finally {
@@ -75,9 +85,14 @@ function LoginPage() {
     }
     setBusy(true);
     try {
-      await login(email, password);
+      const session = await login(email, password);
       toast.success("Signed in successfully");
-      navigate({ to: "/dashboard" });
+      subscribeToPushNotifications();
+      if (session.is_alumni) {
+        navigate({ to: "/alumni" });
+      } else {
+        navigate({ to: "/dashboard" });
+      }
     } catch (error) {
       toast.error(String(error));
     } finally {

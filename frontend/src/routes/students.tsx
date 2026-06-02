@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { DashboardShell } from "@/components/DashboardShell";
 import { getSession } from "@/lib/mock";
-import { getStudents, getDepartments, getPrograms } from "@/lib/api";
+import { getStudents, getDepartments, getPrograms, promoteToAlumni } from "@/lib/api";
 import { useSearch } from "@/lib/searchContext";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -84,6 +84,16 @@ function StudentsPage() {
   const deptName = (id: number) => departments.find(d => d.id === id)?.name ?? String(id);
   const progName = (id: number) => programs.find(p => p.id === id)?.name ?? String(id);
 
+  const handlePromote = async (studentId: number) => {
+    try {
+      await promoteToAlumni(studentId);
+      toast.success("Promoted to Alumni");
+      setStudents(prev => prev.map(s => s.id === studentId ? { ...s, is_alumni: true } : s));
+    } catch (err) {
+      toast.error(String(err));
+    }
+  };
+
   return (
     <DashboardShell
       title="Students"
@@ -124,6 +134,7 @@ function StudentsPage() {
               <TableHead className="text-right">CGPA</TableHead>
               <TableHead className="text-right">Program</TableHead>
               <TableHead className="text-right">Resume</TableHead>
+              {session?.role === "tpo" && <TableHead className="text-right">Actions</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -158,6 +169,17 @@ function StudentsPage() {
                       </Badge>
                     )}
                   </TableCell>
+                  {session?.role === "tpo" && (
+                    <TableCell className="text-right">
+                      {!s.is_alumni ? (
+                        <Button size="sm" variant="outline" onClick={() => handlePromote(s.id)}>
+                          Make Alumni
+                        </Button>
+                      ) : (
+                        <Badge variant="secondary">Alumni</Badge>
+                      )}
+                    </TableCell>
+                  )}
                 </TableRow>
               );
             })}

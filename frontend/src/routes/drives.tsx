@@ -21,7 +21,7 @@ function DrivesPage() {
   const [profile, setProfile] = useState<any>(null);
   const [open, setOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [form, setForm] = useState({ company_name: "", job_role: "", salary_package: "", min_cgpa: "", last_date: "" });
+  const [form, setForm] = useState({ company_name: "", job_role: "", salary_package: "", min_cgpa: "", last_date: "", application_link: "" });
 
   useEffect(() => {
     const load = async () => {
@@ -51,11 +51,16 @@ function DrivesPage() {
     return { ok: true };
   };
 
-  const onApply = async (driveId: number) => {
+  const onApply = async (driveId: number, applicationLink?: string) => {
     setSubmitting(true);
     try {
       await applyToDrive(driveId);
-      toast.success("Application submitted");
+      if (applicationLink) {
+        toast.success("Redirecting to application...");
+        window.open(applicationLink.startsWith('http') ? applicationLink : 'https://' + applicationLink, '_blank');
+      } else {
+        toast.success("Application submitted");
+      }
     } catch (error) {
       toast.error(String(error));
     } finally {
@@ -74,9 +79,10 @@ function DrivesPage() {
         eligible_department_ids: [],
         program_ids: [],
         last_date: form.last_date || undefined,
+        application_link: form.application_link || undefined,
       });
       setOpen(false);
-      setForm({ company_name: "", job_role: "", salary_package: "", min_cgpa: "", last_date: "" });
+      setForm({ company_name: "", job_role: "", salary_package: "", min_cgpa: "", last_date: "", application_link: "" });
       toast.success("Drive created");
     } catch (error) {
       toast.error(String(error));
@@ -103,6 +109,7 @@ function DrivesPage() {
               <div className="space-y-1.5"><Label>Package (LPA)</Label><Input value={form.salary_package} onChange={e => setForm(prev => ({ ...prev, salary_package: e.target.value }))} placeholder="6.5" /></div>
               <div className="space-y-1.5"><Label>Min CGPA</Label><Input value={form.min_cgpa} onChange={e => setForm(prev => ({ ...prev, min_cgpa: e.target.value }))} placeholder="7" /></div>
               <div className="space-y-1.5"><Label>Application deadline</Label><Input type="date" value={form.last_date} onChange={e => setForm(prev => ({ ...prev, last_date: e.target.value }))} /></div>
+              <div className="space-y-1.5"><Label>External Application Link (Optional)</Label><Input value={form.application_link} onChange={e => setForm(prev => ({ ...prev, application_link: e.target.value }))} placeholder="https://..." /></div>
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
@@ -154,7 +161,7 @@ function DrivesPage() {
                   <Button
                     size="sm"
                     disabled={!eligibility.ok || d.status !== "open" || submitting}
-                    onClick={() => onApply(d.id)}
+                    onClick={() => onApply(d.id, d.application_link)}
                   >
                     {d.status === "open" ? "Apply" : d.status === "upcoming" ? "Opens soon" : "Closed"}
                   </Button>
