@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: gvp-placement-backend
+    env: python
+    buildCommand: "cd backend && pip install -r requirements.txt"
+    startCommand: "cd backend && uvicorn app.main:app --host 0.0.0.0 --port 10000"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.0
+      - key: JWT_SECRET
+        generateValue: true
+
+  - type: static
+    name: gvp-placement-frontend
+    buildCommand: "cd frontend && npm install && npm run build"
+    staticPublishPath: "./frontend/dist"
+    envVars:
+      - key: NODE_VERSION
+        value: 20.0.0
+      - key: VITE_API_URL
+        fromService:
+          type: web
+          name: gvp-placement-backend
+          envVarKey: RENDER_EXTERNAL_URL
